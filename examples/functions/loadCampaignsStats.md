@@ -1,0 +1,122 @@
+# Load Campaigns Stats
+
+This guide shows how to load statistics for your campaigns with the Rust SDK.
+
+*Required Access Level: ViewChannels*
+
+## What do statistics show?
+Statistics count what happened to your emails: recipients, delivered, opened, clicked, bounced, unsubscribed and so on.
+
+## Preparation
+Install Rust 1.75 or later (https://rustup.rs).
+
+Create a project and add the SDK and Tokio:
+
+```bash
+cargo new snippet && cd snippet
+cargo add ElasticEmail
+cargo add tokio --features macros,rt-multi-thread
+```
+
+Set your API key in the `ELASTICEMAIL_API_KEY` environment variable. Create the key in your [API settings](https://help.elasticemail.com/en/articles/4799160-api-settings) with the access level above.
+
+```bash
+export ELASTICEMAIL_API_KEY=your-api-key
+```
+
+## Let's dig into the code
+
+Put the code below in `src/main.rs`.
+
+Import the modules you need:
+
+```rust
+use ElasticEmail::apis::configuration::{ApiKey, Configuration};
+use ElasticEmail::apis::{statistics_api, Error};
+```
+
+Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+
+```rust
+let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
+    eprintln!("Set ELASTICEMAIL_API_KEY to your Elastic Email API key.");
+    std::process::exit(1);
+};
+
+let config = Configuration {
+    api_key: Some(ApiKey {
+        prefix: None,
+        key: api_key,
+    }),
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+};
+```
+
+Call `statistics_api::statistics_campaigns_get`. `limit` and `offset` page through the results:
+
+```rust
+match statistics_api::statistics_campaigns_get(&config, Some(100), Some(0)).await {
+    Ok(response) => println!("{response:#?}"),
+    Err(Error::ResponseError(e)) => {
+        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
+    }
+    Err(e) => eprintln!("Request failed: {e}"),
+}
+```
+
+## The whole code to copy and paste
+
+```rust
+//! Load Campaigns Stats
+//!
+//! Loads delivery statistics for your campaigns.
+//!
+//! Required Access Level: ViewChannels
+//!
+//! Set ELASTICEMAIL_API_KEY, then run:
+//!     cargo run --example loadCampaignsStats
+
+// Example names match the other SDKs (camelCase), so allow the crate name.
+#![allow(non_snake_case)]
+
+use ElasticEmail::apis::configuration::{ApiKey, Configuration};
+use ElasticEmail::apis::{statistics_api, Error};
+
+#[tokio::main]
+async fn main() {
+    let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
+        eprintln!("Set ELASTICEMAIL_API_KEY to your Elastic Email API key.");
+        std::process::exit(1);
+    };
+
+    let config = Configuration {
+        api_key: Some(ApiKey {
+            prefix: None,
+            key: api_key,
+        }),
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    };
+
+    match statistics_api::statistics_campaigns_get(&config, Some(100), Some(0)).await {
+        Ok(response) => println!("{response:#?}"),
+        Err(Error::ResponseError(e)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
+        }
+        Err(e) => eprintln!("Request failed: {e}"),
+    }
+}
+```
+
+## Run the code
+
+In your own project:
+
+```bash
+cargo run
+```
+
+Or from a clone of this repository:
+
+```bash
+cargo run --example loadCampaignsStats
+```

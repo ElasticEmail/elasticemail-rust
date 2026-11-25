@@ -21,3 +21,90 @@ serde_repr = "^0.1"
 url = "^2.5"
 uuid = { version = "^1.8", features = ["serde", "v4"] }
 reqwest = { version = "^0.12", features = ["json", "multipart"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[[example]]
+name = "addCampaign"
+path = "examples/functions/addCampaign.rs"
+
+[[example]]
+name = "addContacts"
+path = "examples/functions/addContacts.rs"
+
+[[example]]
+name = "addList"
+path = "examples/functions/addList.rs"
+
+[[example]]
+name = "addTemplate"
+path = "examples/functions/addTemplate.rs"
+
+[[example]]
+name = "deleteCampaign"
+path = "examples/functions/deleteCampaign.rs"
+
+[[example]]
+name = "deleteContact"
+path = "examples/functions/deleteContact.rs"
+
+[[example]]
+name = "deleteContacts"
+path = "examples/functions/deleteContacts.rs"
+
+[[example]]
+name = "deleteList"
+path = "examples/functions/deleteList.rs"
+
+[[example]]
+name = "deleteTemplate"
+path = "examples/functions/deleteTemplate.rs"
+
+[[example]]
+name = "exportContacts"
+path = "examples/functions/exportContacts.rs"
+
+[[example]]
+name = "loadCampaign"
+path = "examples/functions/loadCampaign.rs"
+
+[[example]]
+name = "loadCampaignsStats"
+path = "examples/functions/loadCampaignsStats.rs"
+
+[[example]]
+name = "loadChannelsStats"
+path = "examples/functions/loadChannelsStats.rs"
+
+[[example]]
+name = "loadList"
+path = "examples/functions/loadList.rs"
+
+[[example]]
+name = "loadStatistics"
+path = "examples/functions/loadStatistics.rs"
+
+[[example]]
+name = "loadTemplate"
+path = "examples/functions/loadTemplate.rs"
+
+[[example]]
+name = "sendBulkEmails"
+path = "examples/functions/sendBulkEmails.rs"
+
+[[example]]
+name = "sendTransactionalEmails"
+path = "examples/functions/sendTransactionalEmails.rs"
+
+[[example]]
+name = "sendTransactionalEmailsWithAttachment"
+path = "examples/functions/sendTransactionalEmailsWithAttachment.rs"
+
+[[example]]
+name = "updateCampaign"
+path = "examples/functions/updateCampaign.rs"
+
+[[example]]
+name = "uploadContacts"
+path = "examples/functions/uploadContacts.rs"

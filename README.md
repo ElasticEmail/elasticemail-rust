@@ -225,11 +225,59 @@ More complete, runnable samples are in the **[Elastic Email examples repository]
 - 🦀 [Rust examples](https://github.com/ElasticEmail/elasticemail-examples/tree/main/rust-elasticemail-examples) (standalone Tokio binaries and an Axum app)
 - 📂 [All examples](https://github.com/ElasticEmail/elasticemail-examples)
 
+This repository also has one short example per API task in [`examples/`](examples), each with a step-by-step walkthrough. Run them by name, e.g. `cargo run --example sendTransactionalEmails` with `ELASTICEMAIL_API_KEY` set. [examples/README.md](examples/README.md) explains the setup.
+
+<details>
+<summary><strong>Examples in this repository</strong></summary>
+
+| Example | Walkthrough |
+| --- | --- |
+| [addCampaign](examples/functions/addCampaign.rs) | [readme](examples/functions/addCampaign.md) |
+| [addContacts](examples/functions/addContacts.rs) | [readme](examples/functions/addContacts.md) |
+| [addList](examples/functions/addList.rs) | [readme](examples/functions/addList.md) |
+| [addTemplate](examples/functions/addTemplate.rs) | [readme](examples/functions/addTemplate.md) |
+| [deleteCampaign](examples/functions/deleteCampaign.rs) | [readme](examples/functions/deleteCampaign.md) |
+| [deleteContact](examples/functions/deleteContact.rs) | [readme](examples/functions/deleteContact.md) |
+| [deleteContacts](examples/functions/deleteContacts.rs) | [readme](examples/functions/deleteContacts.md) |
+| [deleteList](examples/functions/deleteList.rs) | [readme](examples/functions/deleteList.md) |
+| [deleteTemplate](examples/functions/deleteTemplate.rs) | [readme](examples/functions/deleteTemplate.md) |
+| [exportContacts](examples/functions/exportContacts.rs) | [readme](examples/functions/exportContacts.md) |
+| [loadCampaign](examples/functions/loadCampaign.rs) | [readme](examples/functions/loadCampaign.md) |
+| [loadCampaignsStats](examples/functions/loadCampaignsStats.rs) | [readme](examples/functions/loadCampaignsStats.md) |
+| [loadChannelsStats](examples/functions/loadChannelsStats.rs) | [readme](examples/functions/loadChannelsStats.md) |
+| [loadList](examples/functions/loadList.rs) | [readme](examples/functions/loadList.md) |
+| [loadStatistics](examples/functions/loadStatistics.rs) | [readme](examples/functions/loadStatistics.md) |
+| [loadTemplate](examples/functions/loadTemplate.rs) | [readme](examples/functions/loadTemplate.md) |
+| [sendBulkEmails](examples/functions/sendBulkEmails.rs) | [readme](examples/functions/sendBulkEmails.md) |
+| [sendTransactionalEmails](examples/functions/sendTransactionalEmails.rs) | [readme](examples/functions/sendTransactionalEmails.md) |
+| [sendTransactionalEmailsWithAttachment](examples/functions/sendTransactionalEmailsWithAttachment.rs) | [readme](examples/functions/sendTransactionalEmailsWithAttachment.md) |
+| [updateCampaign](examples/functions/updateCampaign.rs) | [readme](examples/functions/updateCampaign.md) |
+| [uploadContacts](examples/functions/uploadContacts.rs) | [readme](examples/functions/uploadContacts.md) |
+
+</details>
+
 ## Authentication
 
 | Scheme | Header | Used for |
 | --- | --- | --- |
 | `apikey` | `X-ElasticEmail-ApiKey` | All API calls (set `Configuration.api_key`) |
+
+The other SDKs also support `X-Auth-Token` for custom-branding (white-label) accounts. The Rust generator builds one API key slot and always sends it as `X-ElasticEmail-ApiKey`, so this crate has no `X-Auth-Token` setting. If you need it, leave `api_key` unset and add the header to every request through the `reqwest` client:
+
+```rust
+use ElasticEmail::apis::configuration::Configuration;
+use reqwest::header::{HeaderMap, HeaderValue};
+
+let mut headers = HeaderMap::new();
+let mut token = HeaderValue::from_str(&std::env::var("ELASTICEMAIL_AUTH_TOKEN")?)?;
+token.set_sensitive(true);
+headers.insert("X-Auth-Token", token);
+
+let config = Configuration {
+    client: reqwest::Client::builder().default_headers(headers).build()?,
+    ..Default::default()
+};
+```
 
 ## API limits
 
