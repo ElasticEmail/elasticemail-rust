@@ -32,6 +32,7 @@ async fn main() {
         ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
     };
 
+    // README:BEGIN quickstart
     let content = EmailContent {
         subject: Some("Example transactional email".to_string()),
         reply_to: Some("myemail@domain.com".to_string()),
@@ -75,4 +76,5 @@ async fn main() {
         }
         Err(e) => eprintln!("Request failed: {e}"),
     }
+    // README:END quickstart
 }
