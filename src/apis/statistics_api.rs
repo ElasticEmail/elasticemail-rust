@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`statistics_campaigns_by_name_get`]
@@ -54,9 +54,9 @@ pub enum StatisticsGetError {
 /// Retrieve stats of an existing campaign. Required Access Level: ViewChannels
 pub async fn statistics_campaigns_by_name_get(configuration: &configuration::Configuration, name: &str) -> Result<models::ChannelLogStatusSummary, Error<StatisticsCampaignsByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/statistics/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/statistics/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -75,10 +75,20 @@ pub async fn statistics_campaigns_by_name_get(configuration: &configuration::Con
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ChannelLogStatusSummary`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ChannelLogStatusSummary`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<StatisticsCampaignsByNameGetError> = serde_json::from_str(&content).ok();
@@ -89,16 +99,16 @@ pub async fn statistics_campaigns_by_name_get(configuration: &configuration::Con
 /// Returns a list of your Campaigns' stats. Required Access Level: ViewChannels
 pub async fn statistics_campaigns_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::ChannelLogStatusSummary>, Error<StatisticsCampaignsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/statistics/campaigns", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -117,10 +127,20 @@ pub async fn statistics_campaigns_get(configuration: &configuration::Configurati
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::ChannelLogStatusSummary&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::ChannelLogStatusSummary&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<StatisticsCampaignsGetError> = serde_json::from_str(&content).ok();
@@ -131,9 +151,9 @@ pub async fn statistics_campaigns_get(configuration: &configuration::Configurati
 /// Retrieve an existing channel stats. Required Access Level: ViewChannels
 pub async fn statistics_channels_by_name_get(configuration: &configuration::Configuration, name: &str) -> Result<models::ChannelLogStatusSummary, Error<StatisticsChannelsByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/statistics/channels/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/statistics/channels/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -152,10 +172,20 @@ pub async fn statistics_channels_by_name_get(configuration: &configuration::Conf
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ChannelLogStatusSummary`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ChannelLogStatusSummary`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<StatisticsChannelsByNameGetError> = serde_json::from_str(&content).ok();
@@ -166,16 +196,16 @@ pub async fn statistics_channels_by_name_get(configuration: &configuration::Conf
 /// Returns a list of your Channels' stats. Required Access Level: ViewChannels
 pub async fn statistics_channels_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::ChannelLogStatusSummary>, Error<StatisticsChannelsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/statistics/channels", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -194,10 +224,20 @@ pub async fn statistics_channels_get(configuration: &configuration::Configuratio
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::ChannelLogStatusSummary&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::ChannelLogStatusSummary&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<StatisticsChannelsGetError> = serde_json::from_str(&content).ok();
@@ -208,14 +248,14 @@ pub async fn statistics_channels_get(configuration: &configuration::Configuratio
 /// Returns basic statistics. Required Access Level: ViewReports
 pub async fn statistics_get(configuration: &configuration::Configuration, from: String, to: Option<String>) -> Result<models::LogStatusSummary, Error<StatisticsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_from = from;
-    let p_to = to;
+    let p_query_from = from;
+    let p_query_to = to;
 
     let uri_str = format!("{}/statistics", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    req_builder = req_builder.query(&[("from", &p_from.to_string())]);
-    if let Some(ref param_value) = p_to {
+    req_builder = req_builder.query(&[("from", &p_query_from.to_string())]);
+    if let Some(ref param_value) = p_query_to {
         req_builder = req_builder.query(&[("to", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -234,10 +274,20 @@ pub async fn statistics_get(configuration: &configuration::Configuration, from: 
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::LogStatusSummary`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::LogStatusSummary`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<StatisticsGetError> = serde_json::from_str(&content).ok();

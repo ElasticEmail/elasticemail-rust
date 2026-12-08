@@ -71,7 +71,7 @@ Or add it to your `Cargo.toml`:
 <!-- BEGIN GENERATED:install -->
 ```toml
 [dependencies]
-ElasticEmail = "4.4"
+ElasticEmail = "4.5"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 <!-- END GENERATED:install -->
@@ -296,7 +296,7 @@ let config = Configuration {
 ## API reference
 
 <!-- BEGIN GENERATED:api-reference -->
-All URIs are relative to `https://api.elasticemail.com/v4`. The SDK covers **115 endpoints** across 16 API modules: `campaigns_api`, `contacts_api`, `domains_api`, `emails_api`, `events_api`, `files_api`, `inbound_route_api`, `lists_api`, `security_api`, `segments_api`, `statistics_api`, `sub_accounts_api`, `suppressions_api`, `templates_api`, `verifications_api` and `webhook_api`. Each endpoint is a free `async fn` in `ElasticEmail::apis::<module>` that takes `&Configuration` as its first argument.
+All URIs are relative to `https://api.elasticemail.com/v4`. The SDK covers **117 endpoints** across 18 API modules: `account_api`, `accounts_api`, `campaigns_api`, `contacts_api`, `domains_api`, `emails_api`, `events_api`, `files_api`, `inbound_route_api`, `lists_api`, `security_api`, `segments_api`, `statistics_api`, `sub_accounts_api`, `suppressions_api`, `templates_api`, `verifications_api` and `webhook_api`. Each endpoint is a free `async fn` in `ElasticEmail::apis::<module>` that takes `&Configuration` as its first argument.
 
 <details>
 <summary><strong>Show all endpoints</strong></summary>
@@ -306,6 +306,8 @@ All URIs are relative to *https://api.elasticemail.com/v4*
 
 Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
+*AccountApi* | [**account_get**](docs/AccountApi.md#account_get) | **GET** /account | Load Account
+*AccountsApi* | [**accounts_get**](docs/AccountsApi.md#accounts_get) | **GET** /accounts | Load Available Accounts
 *CampaignsApi* | [**campaigns_automation_by_name_trigger_post**](docs/CampaignsApi.md#campaigns_automation_by_name_trigger_post) | **POST** /campaigns/automation/{name}/trigger | Trigger Automation for Contact
 *CampaignsApi* | [**campaigns_by_name_delete**](docs/CampaignsApi.md#campaigns_by_name_delete) | **DELETE** /campaigns/{name} | Delete Campaign
 *CampaignsApi* | [**campaigns_by_name_get**](docs/CampaignsApi.md#campaigns_by_name_get) | **GET** /campaigns/{name} | Load Campaign
@@ -433,14 +435,18 @@ Class | Method | HTTP request | Description
 
 <!-- BEGIN GENERATED:models -->
 <details>
-<summary><strong>Show all 99 models</strong></summary>
+<summary><strong>Show all 108 models</strong></summary>
 
  - [AccessLevel](docs/AccessLevel.md)
+ - [Account](docs/Account.md)
  - [AccountStatusEnum](docs/AccountStatusEnum.md)
+ - [AccountSummary](docs/AccountSummary.md)
  - [ApiKey](docs/ApiKey.md)
  - [ApiKeyPayload](docs/ApiKeyPayload.md)
+ - [BillingDetails](docs/BillingDetails.md)
  - [BodyContentType](docs/BodyContentType.md)
  - [BodyPart](docs/BodyPart.md)
+ - [BrandingDetails](docs/BrandingDetails.md)
  - [Campaign](docs/Campaign.md)
  - [CampaignOptions](docs/CampaignOptions.md)
  - [CampaignRecipient](docs/CampaignRecipient.md)
@@ -485,9 +491,11 @@ Class | Method | HTTP request | Description
  - [ExportFileFormats](docs/ExportFileFormats.md)
  - [ExportLink](docs/ExportLink.md)
  - [ExportStatus](docs/ExportStatus.md)
+ - [FeatureDetails](docs/FeatureDetails.md)
  - [FileInfo](docs/FileInfo.md)
  - [FilePayload](docs/FilePayload.md)
  - [FileUploadResult](docs/FileUploadResult.md)
+ - [IdentityDetails](docs/IdentityDetails.md)
  - [InboundPayload](docs/InboundPayload.md)
  - [InboundRoute](docs/InboundRoute.md)
  - [InboundRouteActionType](docs/InboundRouteActionType.md)
@@ -503,9 +511,11 @@ Class | Method | HTTP request | Description
  - [NewApiKey](docs/NewApiKey.md)
  - [NewSmtpCredentials](docs/NewSmtpCredentials.md)
  - [Options](docs/Options.md)
+ - [ProfileDetails](docs/ProfileDetails.md)
  - [RecipientEvent](docs/RecipientEvent.md)
  - [Segment](docs/Segment.md)
  - [SegmentPayload](docs/SegmentPayload.md)
+ - [SendingDetails](docs/SendingDetails.md)
  - [SmtpCredentials](docs/SmtpCredentials.md)
  - [SmtpCredentialsPayload](docs/SmtpCredentialsPayload.md)
  - [SortOrderItem](docs/SortOrderItem.md)
@@ -526,6 +536,7 @@ Class | Method | HTTP request | Description
  - [TrackingType](docs/TrackingType.md)
  - [TrackingValidationStatus](docs/TrackingValidationStatus.md)
  - [TransactionalRecipient](docs/TransactionalRecipient.md)
+ - [UsageDetails](docs/UsageDetails.md)
  - [Utm](docs/Utm.md)
  - [VerificationFileResult](docs/VerificationFileResult.md)
  - [VerificationFileResultDetails](docs/VerificationFileResultDetails.md)
@@ -560,8 +571,8 @@ The SDK follows the Elastic Email API v4. Crate versions are listed on [crates.i
 <summary>Build details</summary>
 
 - API version: 4.0.0
-- SDK version: 4.4.0
-- Generator version: 7.11.0
+- SDK version: 4.5.0
+- Generator version: 7.27.0
 - Build package: `org.openapitools.codegen.languages.RustClientCodegen`
 
 </details>

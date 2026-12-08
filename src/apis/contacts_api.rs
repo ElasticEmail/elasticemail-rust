@@ -10,9 +10,11 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
+use tokio::fs::File as TokioFile;
+use tokio_util::codec::{BytesCodec, FramedRead};
 
 
 /// struct for typed errors of method [`contacts_by_email_delete`]
@@ -82,9 +84,9 @@ pub enum ContactsPostError {
 /// Deletes the provided contact. Required Access Level: ModifyContacts
 pub async fn contacts_by_email_delete(configuration: &configuration::Configuration, email: &str) -> Result<(), Error<ContactsByEmailDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/contacts/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/contacts/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -116,9 +118,9 @@ pub async fn contacts_by_email_delete(configuration: &configuration::Configurati
 /// Load detailed contact information for specified email. Required Access Level: ViewContacts
 pub async fn contacts_by_email_get(configuration: &configuration::Configuration, email: &str) -> Result<models::Contact, Error<ContactsByEmailGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/contacts/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/contacts/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -137,10 +139,20 @@ pub async fn contacts_by_email_get(configuration: &configuration::Configuration,
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Contact`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Contact`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ContactsByEmailGetError> = serde_json::from_str(&content).ok();
@@ -151,10 +163,10 @@ pub async fn contacts_by_email_get(configuration: &configuration::Configuration,
 /// Update selected contact. Omitted contact's fields will not be changed. Required Access Level: ModifyContacts
 pub async fn contacts_by_email_put(configuration: &configuration::Configuration, email: &str, contact_update_payload: models::ContactUpdatePayload) -> Result<models::Contact, Error<ContactsByEmailPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
-    let p_contact_update_payload = contact_update_payload;
+    let p_path_email = email;
+    let p_body_contact_update_payload = contact_update_payload;
 
-    let uri_str = format!("{}/contacts/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/contacts/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -168,16 +180,26 @@ pub async fn contacts_by_email_put(configuration: &configuration::Configuration,
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_contact_update_payload);
+    req_builder = req_builder.json(&p_body_contact_update_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Contact`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Contact`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ContactsByEmailPutError> = serde_json::from_str(&content).ok();
@@ -188,7 +210,7 @@ pub async fn contacts_by_email_put(configuration: &configuration::Configuration,
 /// Deletes provided contacts in bulk. Required Access Level: ModifyContacts
 pub async fn contacts_delete_post(configuration: &configuration::Configuration, emails_payload: models::EmailsPayload) -> Result<(), Error<ContactsDeletePostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_emails_payload = emails_payload;
+    let p_body_emails_payload = emails_payload;
 
     let uri_str = format!("{}/contacts/delete", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -204,7 +226,7 @@ pub async fn contacts_delete_post(configuration: &configuration::Configuration, 
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_emails_payload);
+    req_builder = req_builder.json(&p_body_emails_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
@@ -223,9 +245,9 @@ pub async fn contacts_delete_post(configuration: &configuration::Configuration, 
 /// Check the current status of the export. Required Access Level: Export
 pub async fn contacts_export_by_id_status_get(configuration: &configuration::Configuration, id: &str) -> Result<models::ExportStatus, Error<ContactsExportByIdStatusGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/contacts/export/{id}/status", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/contacts/export/{id}/status", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -244,10 +266,20 @@ pub async fn contacts_export_by_id_status_get(configuration: &configuration::Con
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ExportStatus`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ExportStatus`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ContactsExportByIdStatusGetError> = serde_json::from_str(&content).ok();
@@ -258,31 +290,31 @@ pub async fn contacts_export_by_id_status_get(configuration: &configuration::Con
 /// Request an Export of specified Contacts. Required Access Level: Export
 pub async fn contacts_export_post(configuration: &configuration::Configuration, file_format: Option<models::ExportFileFormats>, rule: Option<&str>, emails: Option<Vec<String>>, compression_format: Option<models::CompressionFormat>, file_name: Option<&str>) -> Result<models::ExportLink, Error<ContactsExportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_file_format = file_format;
-    let p_rule = rule;
-    let p_emails = emails;
-    let p_compression_format = compression_format;
-    let p_file_name = file_name;
+    let p_query_file_format = file_format;
+    let p_query_rule = rule;
+    let p_query_emails = emails;
+    let p_query_compression_format = compression_format;
+    let p_query_file_name = file_name;
 
     let uri_str = format!("{}/contacts/export", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_file_format {
+    if let Some(ref param_value) = p_query_file_format {
         req_builder = req_builder.query(&[("fileFormat", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_rule {
+    if let Some(ref param_value) = p_query_rule {
         req_builder = req_builder.query(&[("rule", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_emails {
+    if let Some(ref param_value) = p_query_emails {
         req_builder = match "multi" {
             "multi" => req_builder.query(&param_value.into_iter().map(|p| ("emails".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
             _ => req_builder.query(&[("emails", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
         };
     }
-    if let Some(ref param_value) = p_compression_format {
+    if let Some(ref param_value) = p_query_compression_format {
         req_builder = req_builder.query(&[("compressionFormat", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_file_name {
+    if let Some(ref param_value) = p_query_file_name {
         req_builder = req_builder.query(&[("fileName", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -301,10 +333,20 @@ pub async fn contacts_export_post(configuration: &configuration::Configuration, 
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ExportLink`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ExportLink`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ContactsExportPostError> = serde_json::from_str(&content).ok();
@@ -315,16 +357,16 @@ pub async fn contacts_export_post(configuration: &configuration::Configuration, 
 /// Returns a list of contacts. Required Access Level: ViewContacts
 pub async fn contacts_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Contact>, Error<ContactsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/contacts", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -343,10 +385,20 @@ pub async fn contacts_get(configuration: &configuration::Configuration, limit: O
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Contact&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Contact&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ContactsGetError> = serde_json::from_str(&content).ok();
@@ -357,21 +409,21 @@ pub async fn contacts_get(configuration: &configuration::Configuration, limit: O
 /// Upload contacts from a file. Required Access Level: ModifyContacts
 pub async fn contacts_import_post(configuration: &configuration::Configuration, list_name: Option<&str>, encoding_name: Option<&str>, file_url: Option<&str>, file: Option<std::path::PathBuf>) -> Result<(), Error<ContactsImportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_list_name = list_name;
-    let p_encoding_name = encoding_name;
-    let p_file_url = file_url;
-    let p_file = file;
+    let p_query_list_name = list_name;
+    let p_query_encoding_name = encoding_name;
+    let p_query_file_url = file_url;
+    let p_form_file = file;
 
     let uri_str = format!("{}/contacts/import", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_list_name {
+    if let Some(ref param_value) = p_query_list_name {
         req_builder = req_builder.query(&[("listName", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_encoding_name {
+    if let Some(ref param_value) = p_query_encoding_name {
         req_builder = req_builder.query(&[("encodingName", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_file_url {
+    if let Some(ref param_value) = p_query_file_url {
         req_builder = req_builder.query(&[("fileUrl", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -386,7 +438,13 @@ pub async fn contacts_import_post(configuration: &configuration::Configuration, 
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
     let mut multipart_form = reqwest::multipart::Form::new();
-    // TODO: support file upload for 'file' parameter
+    if let Some(ref param_value) = p_form_file {
+                let file = TokioFile::open(param_value).await?;
+                let stream = FramedRead::new(file, BytesCodec::new());
+                let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+                multipart_form = multipart_form.part("file", file_part);
+    }
     req_builder = req_builder.multipart(multipart_form);
 
     let req = req_builder.build()?;
@@ -406,13 +464,13 @@ pub async fn contacts_import_post(configuration: &configuration::Configuration, 
 /// Add new Contacts to your Lists. Up to 1000 can be added (for more please refer to the import request). Required Access Level: ModifyContacts
 pub async fn contacts_post(configuration: &configuration::Configuration, contact_payload: Vec<models::ContactPayload>, listnames: Option<Vec<String>>) -> Result<Vec<models::Contact>, Error<ContactsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_contact_payload = contact_payload;
-    let p_listnames = listnames;
+    let p_body_contact_payload = contact_payload;
+    let p_query_listnames = listnames;
 
     let uri_str = format!("{}/contacts", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_listnames {
+    if let Some(ref param_value) = p_query_listnames {
         req_builder = match "multi" {
             "multi" => req_builder.query(&param_value.into_iter().map(|p| ("listnames".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
             _ => req_builder.query(&[("listnames", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
@@ -429,16 +487,26 @@ pub async fn contacts_post(configuration: &configuration::Configuration, contact
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_contact_payload);
+    req_builder = req_builder.json(&p_body_contact_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Contact&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Contact&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<ContactsPostError> = serde_json::from_str(&content).ok();

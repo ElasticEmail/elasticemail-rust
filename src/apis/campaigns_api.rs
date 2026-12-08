@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`campaigns_automation_by_name_trigger_post`]
@@ -68,13 +68,13 @@ pub enum CampaignsPostError {
 /// Manually trigger an Automation for a contact. Required Access Level: ModifyAutomations
 pub async fn campaigns_automation_by_name_trigger_post(configuration: &configuration::Configuration, name: &str, contact_email: &str) -> Result<(), Error<CampaignsAutomationByNameTriggerPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_contact_email = contact_email;
+    let p_path_name = name;
+    let p_query_contact_email = contact_email;
 
-    let uri_str = format!("{}/campaigns/automation/{name}/trigger", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/campaigns/automation/{name}/trigger", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    req_builder = req_builder.query(&[("contactEmail", &p_contact_email.to_string())]);
+    req_builder = req_builder.query(&[("contactEmail", &p_query_contact_email.to_string())]);
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -104,9 +104,9 @@ pub async fn campaigns_automation_by_name_trigger_post(configuration: &configura
 /// Delete the specific campaign.  This does not cancel in progress email, see Cancel In Progress. Required Access Level: ModifyCampaigns
 pub async fn campaigns_by_name_delete(configuration: &configuration::Configuration, name: &str) -> Result<(), Error<CampaignsByNameDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -138,9 +138,9 @@ pub async fn campaigns_by_name_delete(configuration: &configuration::Configurati
 /// Returns the specified campaign details. Required Access Level: ViewCampaigns
 pub async fn campaigns_by_name_get(configuration: &configuration::Configuration, name: &str) -> Result<models::Campaign, Error<CampaignsByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -159,10 +159,20 @@ pub async fn campaigns_by_name_get(configuration: &configuration::Configuration,
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Campaign`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Campaign`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<CampaignsByNameGetError> = serde_json::from_str(&content).ok();
@@ -173,9 +183,9 @@ pub async fn campaigns_by_name_get(configuration: &configuration::Configuration,
 /// Pauses the specific campaign, cancelling emails that are waiting to be sent. Required Access Level: ModifyCampaigns
 pub async fn campaigns_by_name_pause_put(configuration: &configuration::Configuration, name: &str) -> Result<(), Error<CampaignsByNamePausePutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/campaigns/{name}/pause", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/campaigns/{name}/pause", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -207,10 +217,10 @@ pub async fn campaigns_by_name_pause_put(configuration: &configuration::Configur
 /// Updates a previously added campaign.  Only Active and Paused campaigns can be updated. Required Access Level: ModifyCampaigns
 pub async fn campaigns_by_name_put(configuration: &configuration::Configuration, name: &str, campaign: models::Campaign) -> Result<models::Campaign, Error<CampaignsByNamePutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_campaign = campaign;
+    let p_path_name = name;
+    let p_body_campaign = campaign;
 
-    let uri_str = format!("{}/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/campaigns/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -224,16 +234,26 @@ pub async fn campaigns_by_name_put(configuration: &configuration::Configuration,
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_campaign);
+    req_builder = req_builder.json(&p_body_campaign);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Campaign`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Campaign`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<CampaignsByNamePutError> = serde_json::from_str(&content).ok();
@@ -244,20 +264,20 @@ pub async fn campaigns_by_name_put(configuration: &configuration::Configuration,
 /// Returns a list all of your campaigns. Limited to 1000 results. Required Access Level: ViewCampaigns
 pub async fn campaigns_get(configuration: &configuration::Configuration, search: Option<&str>, offset: Option<i32>, limit: Option<i32>) -> Result<Vec<models::Campaign>, Error<CampaignsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_search = search;
-    let p_offset = offset;
-    let p_limit = limit;
+    let p_query_search = search;
+    let p_query_offset = offset;
+    let p_query_limit = limit;
 
     let uri_str = format!("{}/campaigns", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_search {
+    if let Some(ref param_value) = p_query_search {
         req_builder = req_builder.query(&[("search", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -276,10 +296,20 @@ pub async fn campaigns_get(configuration: &configuration::Configuration, search:
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Campaign&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Campaign&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<CampaignsGetError> = serde_json::from_str(&content).ok();
@@ -290,7 +320,7 @@ pub async fn campaigns_get(configuration: &configuration::Configuration, search:
 /// Add a campaign for processing. Required Access Level: ModifyCampaigns
 pub async fn campaigns_post(configuration: &configuration::Configuration, campaign: models::Campaign) -> Result<models::Campaign, Error<CampaignsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_campaign = campaign;
+    let p_body_campaign = campaign;
 
     let uri_str = format!("{}/campaigns", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -306,16 +336,26 @@ pub async fn campaigns_post(configuration: &configuration::Configuration, campai
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_campaign);
+    req_builder = req_builder.json(&p_body_campaign);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Campaign`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Campaign`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<CampaignsPostError> = serde_json::from_str(&content).ok();

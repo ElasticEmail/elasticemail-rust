@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`events_by_transactionid_get`]
@@ -68,29 +68,29 @@ pub enum EventsGetError {
 /// Returns a log of delivery events for the specific transaction ID. Required Access Level: ViewReports
 pub async fn events_by_transactionid_get(configuration: &configuration::Configuration, transactionid: &str, from: Option<String>, to: Option<String>, order_by: Option<models::EventsOrderBy>, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::RecipientEvent>, Error<EventsByTransactionidGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_transactionid = transactionid;
-    let p_from = from;
-    let p_to = to;
-    let p_order_by = order_by;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_path_transactionid = transactionid;
+    let p_query_from = from;
+    let p_query_to = to;
+    let p_query_order_by = order_by;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
-    let uri_str = format!("{}/events/{transactionid}", configuration.base_path, transactionid=crate::apis::urlencode(p_transactionid));
+    let uri_str = format!("{}/events/{transactionid}", configuration.base_path, transactionid=crate::apis::urlencode(p_path_transactionid));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_from {
+    if let Some(ref param_value) = p_query_from {
         req_builder = req_builder.query(&[("from", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_to {
+    if let Some(ref param_value) = p_query_to {
         req_builder = req_builder.query(&[("to", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_order_by {
+    if let Some(ref param_value) = p_query_order_by {
         req_builder = req_builder.query(&[("orderBy", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -109,10 +109,20 @@ pub async fn events_by_transactionid_get(configuration: &configuration::Configur
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::RecipientEvent&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::RecipientEvent&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsByTransactionidGetError> = serde_json::from_str(&content).ok();
@@ -123,36 +133,36 @@ pub async fn events_by_transactionid_get(configuration: &configuration::Configur
 /// Export delivery events log information to the specified file format. Required Access Level: Export
 pub async fn events_channels_by_name_export_post(configuration: &configuration::Configuration, name: &str, event_types: Option<Vec<models::EventType>>, from: Option<String>, to: Option<String>, file_format: Option<models::ExportFileFormats>, compression_format: Option<models::CompressionFormat>, file_name: Option<&str>) -> Result<models::ExportLink, Error<EventsChannelsByNameExportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_event_types = event_types;
-    let p_from = from;
-    let p_to = to;
-    let p_file_format = file_format;
-    let p_compression_format = compression_format;
-    let p_file_name = file_name;
+    let p_path_name = name;
+    let p_query_event_types = event_types;
+    let p_query_from = from;
+    let p_query_to = to;
+    let p_query_file_format = file_format;
+    let p_query_compression_format = compression_format;
+    let p_query_file_name = file_name;
 
-    let uri_str = format!("{}/events/channels/{name}/export", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/events/channels/{name}/export", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_event_types {
+    if let Some(ref param_value) = p_query_event_types {
         req_builder = match "multi" {
             "multi" => req_builder.query(&param_value.into_iter().map(|p| ("eventTypes".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
             _ => req_builder.query(&[("eventTypes", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
         };
     }
-    if let Some(ref param_value) = p_from {
+    if let Some(ref param_value) = p_query_from {
         req_builder = req_builder.query(&[("from", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_to {
+    if let Some(ref param_value) = p_query_to {
         req_builder = req_builder.query(&[("to", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_file_format {
+    if let Some(ref param_value) = p_query_file_format {
         req_builder = req_builder.query(&[("fileFormat", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_compression_format {
+    if let Some(ref param_value) = p_query_compression_format {
         req_builder = req_builder.query(&[("compressionFormat", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_file_name {
+    if let Some(ref param_value) = p_query_file_name {
         req_builder = req_builder.query(&[("fileName", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -171,10 +181,20 @@ pub async fn events_channels_by_name_export_post(configuration: &configuration::
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ExportLink`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ExportLink`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsChannelsByNameExportPostError> = serde_json::from_str(&content).ok();
@@ -185,36 +205,36 @@ pub async fn events_channels_by_name_export_post(configuration: &configuration::
 /// Returns a log of delivery events filtered by specified parameters. Required Access Level: ViewReports
 pub async fn events_channels_by_name_get(configuration: &configuration::Configuration, name: &str, event_types: Option<Vec<models::EventType>>, from: Option<String>, to: Option<String>, order_by: Option<models::EventsOrderBy>, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::RecipientEvent>, Error<EventsChannelsByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_event_types = event_types;
-    let p_from = from;
-    let p_to = to;
-    let p_order_by = order_by;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_path_name = name;
+    let p_query_event_types = event_types;
+    let p_query_from = from;
+    let p_query_to = to;
+    let p_query_order_by = order_by;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
-    let uri_str = format!("{}/events/channels/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/events/channels/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_event_types {
+    if let Some(ref param_value) = p_query_event_types {
         req_builder = match "multi" {
             "multi" => req_builder.query(&param_value.into_iter().map(|p| ("eventTypes".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
             _ => req_builder.query(&[("eventTypes", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
         };
     }
-    if let Some(ref param_value) = p_from {
+    if let Some(ref param_value) = p_query_from {
         req_builder = req_builder.query(&[("from", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_to {
+    if let Some(ref param_value) = p_query_to {
         req_builder = req_builder.query(&[("to", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_order_by {
+    if let Some(ref param_value) = p_query_order_by {
         req_builder = req_builder.query(&[("orderBy", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -233,10 +253,20 @@ pub async fn events_channels_by_name_get(configuration: &configuration::Configur
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::RecipientEvent&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::RecipientEvent&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsChannelsByNameGetError> = serde_json::from_str(&content).ok();
@@ -247,9 +277,9 @@ pub async fn events_channels_by_name_get(configuration: &configuration::Configur
 /// Check the current status of the channel export. Required Access Level: Export
 pub async fn events_channels_export_by_id_status_get(configuration: &configuration::Configuration, id: &str) -> Result<models::ExportStatus, Error<EventsChannelsExportByIdStatusGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/events/channels/export/{id}/status", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/events/channels/export/{id}/status", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -268,10 +298,20 @@ pub async fn events_channels_export_by_id_status_get(configuration: &configurati
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ExportStatus`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ExportStatus`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsChannelsExportByIdStatusGetError> = serde_json::from_str(&content).ok();
@@ -282,9 +322,9 @@ pub async fn events_channels_export_by_id_status_get(configuration: &configurati
 /// Check the current status of the export. Required Access Level: Export
 pub async fn events_export_by_id_status_get(configuration: &configuration::Configuration, id: &str) -> Result<models::ExportStatus, Error<EventsExportByIdStatusGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/events/export/{id}/status", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/events/export/{id}/status", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -303,10 +343,20 @@ pub async fn events_export_by_id_status_get(configuration: &configuration::Confi
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ExportStatus`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ExportStatus`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsExportByIdStatusGetError> = serde_json::from_str(&content).ok();
@@ -317,35 +367,35 @@ pub async fn events_export_by_id_status_get(configuration: &configuration::Confi
 /// Export delivery events log information to the specified file format. Required Access Level: Export
 pub async fn events_export_post(configuration: &configuration::Configuration, event_types: Option<Vec<models::EventType>>, from: Option<String>, to: Option<String>, file_format: Option<models::ExportFileFormats>, compression_format: Option<models::CompressionFormat>, file_name: Option<&str>) -> Result<models::ExportLink, Error<EventsExportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_event_types = event_types;
-    let p_from = from;
-    let p_to = to;
-    let p_file_format = file_format;
-    let p_compression_format = compression_format;
-    let p_file_name = file_name;
+    let p_query_event_types = event_types;
+    let p_query_from = from;
+    let p_query_to = to;
+    let p_query_file_format = file_format;
+    let p_query_compression_format = compression_format;
+    let p_query_file_name = file_name;
 
     let uri_str = format!("{}/events/export", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_event_types {
+    if let Some(ref param_value) = p_query_event_types {
         req_builder = match "multi" {
             "multi" => req_builder.query(&param_value.into_iter().map(|p| ("eventTypes".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
             _ => req_builder.query(&[("eventTypes", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
         };
     }
-    if let Some(ref param_value) = p_from {
+    if let Some(ref param_value) = p_query_from {
         req_builder = req_builder.query(&[("from", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_to {
+    if let Some(ref param_value) = p_query_to {
         req_builder = req_builder.query(&[("to", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_file_format {
+    if let Some(ref param_value) = p_query_file_format {
         req_builder = req_builder.query(&[("fileFormat", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_compression_format {
+    if let Some(ref param_value) = p_query_compression_format {
         req_builder = req_builder.query(&[("compressionFormat", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_file_name {
+    if let Some(ref param_value) = p_query_file_name {
         req_builder = req_builder.query(&[("fileName", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -364,10 +414,20 @@ pub async fn events_export_post(configuration: &configuration::Configuration, ev
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ExportLink`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ExportLink`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsExportPostError> = serde_json::from_str(&content).ok();
@@ -378,35 +438,35 @@ pub async fn events_export_post(configuration: &configuration::Configuration, ev
 /// Returns a log of delivery events filtered by specified parameters. Required Access Level: ViewReports
 pub async fn events_get(configuration: &configuration::Configuration, event_types: Option<Vec<models::EventType>>, from: Option<String>, to: Option<String>, order_by: Option<models::EventsOrderBy>, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::RecipientEvent>, Error<EventsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_event_types = event_types;
-    let p_from = from;
-    let p_to = to;
-    let p_order_by = order_by;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_event_types = event_types;
+    let p_query_from = from;
+    let p_query_to = to;
+    let p_query_order_by = order_by;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/events", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_event_types {
+    if let Some(ref param_value) = p_query_event_types {
         req_builder = match "multi" {
             "multi" => req_builder.query(&param_value.into_iter().map(|p| ("eventTypes".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
             _ => req_builder.query(&[("eventTypes", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
         };
     }
-    if let Some(ref param_value) = p_from {
+    if let Some(ref param_value) = p_query_from {
         req_builder = req_builder.query(&[("from", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_to {
+    if let Some(ref param_value) = p_query_to {
         req_builder = req_builder.query(&[("to", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_order_by {
+    if let Some(ref param_value) = p_query_order_by {
         req_builder = req_builder.query(&[("orderBy", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -425,10 +485,20 @@ pub async fn events_get(configuration: &configuration::Configuration, event_type
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::RecipientEvent&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::RecipientEvent&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EventsGetError> = serde_json::from_str(&content).ok();

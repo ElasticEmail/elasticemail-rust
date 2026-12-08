@@ -10,9 +10,11 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
+use tokio::fs::File as TokioFile;
+use tokio_util::codec::{BytesCodec, FramedRead};
 
 
 /// struct for typed errors of method [`suppressions_bounces_get`]
@@ -103,20 +105,20 @@ pub enum SuppressionsUnsubscribesPostError {
 /// Retrieve your list of bounced emails. Required Access Level: ViewContacts, ViewSuppressions
 pub async fn suppressions_bounces_get(configuration: &configuration::Configuration, search: Option<&str>, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Suppression>, Error<SuppressionsBouncesGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_search = search;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_search = search;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/suppressions/bounces", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_search {
+    if let Some(ref param_value) = p_query_search {
         req_builder = req_builder.query(&[("search", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -135,10 +137,20 @@ pub async fn suppressions_bounces_get(configuration: &configuration::Configurati
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsBouncesGetError> = serde_json::from_str(&content).ok();
@@ -149,7 +161,7 @@ pub async fn suppressions_bounces_get(configuration: &configuration::Configurati
 /// Add Bounced. Required Access Level: ModifyContacts, ModifySuppressions
 pub async fn suppressions_bounces_import_post(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>) -> Result<(), Error<SuppressionsBouncesImportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_file = file;
+    let p_form_file = file;
 
     let uri_str = format!("{}/suppressions/bounces/import", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -166,7 +178,13 @@ pub async fn suppressions_bounces_import_post(configuration: &configuration::Con
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
     let mut multipart_form = reqwest::multipart::Form::new();
-    // TODO: support file upload for 'file' parameter
+    if let Some(ref param_value) = p_form_file {
+                let file = TokioFile::open(param_value).await?;
+                let stream = FramedRead::new(file, BytesCodec::new());
+                let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+                multipart_form = multipart_form.part("file", file_part);
+    }
     req_builder = req_builder.multipart(multipart_form);
 
     let req = req_builder.build()?;
@@ -186,7 +204,7 @@ pub async fn suppressions_bounces_import_post(configuration: &configuration::Con
 /// Add Bounced. Required Access Level: ModifyContacts, ModifySuppressions
 pub async fn suppressions_bounces_post(configuration: &configuration::Configuration, request_body: Vec<String>) -> Result<Vec<models::Suppression>, Error<SuppressionsBouncesPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_request_body = request_body;
+    let p_body_request_body = request_body;
 
     let uri_str = format!("{}/suppressions/bounces", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -202,16 +220,26 @@ pub async fn suppressions_bounces_post(configuration: &configuration::Configurat
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_request_body);
+    req_builder = req_builder.json(&p_body_request_body);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsBouncesPostError> = serde_json::from_str(&content).ok();
@@ -222,9 +250,9 @@ pub async fn suppressions_bounces_post(configuration: &configuration::Configurat
 /// Delete Suppression. Required Access Level: ViewContacts, ViewSuppressions
 pub async fn suppressions_by_email_delete(configuration: &configuration::Configuration, email: &str) -> Result<(), Error<SuppressionsByEmailDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/suppressions/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/suppressions/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -256,9 +284,9 @@ pub async fn suppressions_by_email_delete(configuration: &configuration::Configu
 /// Retrieve your suppression. Required Access Level: ViewContacts, ViewSuppressions
 pub async fn suppressions_by_email_get(configuration: &configuration::Configuration, email: &str) -> Result<models::Suppression, Error<SuppressionsByEmailGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/suppressions/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/suppressions/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -277,10 +305,20 @@ pub async fn suppressions_by_email_get(configuration: &configuration::Configurat
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Suppression`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Suppression`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsByEmailGetError> = serde_json::from_str(&content).ok();
@@ -291,20 +329,20 @@ pub async fn suppressions_by_email_get(configuration: &configuration::Configurat
 /// Retrieve your list of complaints. Required Access Level: ViewContacts, ViewSuppressions
 pub async fn suppressions_complaints_get(configuration: &configuration::Configuration, search: Option<&str>, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Suppression>, Error<SuppressionsComplaintsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_search = search;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_search = search;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/suppressions/complaints", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_search {
+    if let Some(ref param_value) = p_query_search {
         req_builder = req_builder.query(&[("search", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -323,10 +361,20 @@ pub async fn suppressions_complaints_get(configuration: &configuration::Configur
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsComplaintsGetError> = serde_json::from_str(&content).ok();
@@ -337,7 +385,7 @@ pub async fn suppressions_complaints_get(configuration: &configuration::Configur
 /// Add Complaints. Required Access Level: ModifyContacts, ModifySuppressions
 pub async fn suppressions_complaints_import_post(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>) -> Result<(), Error<SuppressionsComplaintsImportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_file = file;
+    let p_form_file = file;
 
     let uri_str = format!("{}/suppressions/complaints/import", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -354,7 +402,13 @@ pub async fn suppressions_complaints_import_post(configuration: &configuration::
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
     let mut multipart_form = reqwest::multipart::Form::new();
-    // TODO: support file upload for 'file' parameter
+    if let Some(ref param_value) = p_form_file {
+                let file = TokioFile::open(param_value).await?;
+                let stream = FramedRead::new(file, BytesCodec::new());
+                let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+                multipart_form = multipart_form.part("file", file_part);
+    }
     req_builder = req_builder.multipart(multipart_form);
 
     let req = req_builder.build()?;
@@ -374,7 +428,7 @@ pub async fn suppressions_complaints_import_post(configuration: &configuration::
 /// Add Complaints. Required Access Level: ModifyContacts, ModifySuppressions
 pub async fn suppressions_complaints_post(configuration: &configuration::Configuration, request_body: Vec<String>) -> Result<Vec<models::Suppression>, Error<SuppressionsComplaintsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_request_body = request_body;
+    let p_body_request_body = request_body;
 
     let uri_str = format!("{}/suppressions/complaints", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -390,16 +444,26 @@ pub async fn suppressions_complaints_post(configuration: &configuration::Configu
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_request_body);
+    req_builder = req_builder.json(&p_body_request_body);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsComplaintsPostError> = serde_json::from_str(&content).ok();
@@ -410,16 +474,16 @@ pub async fn suppressions_complaints_post(configuration: &configuration::Configu
 /// Retrieve your suppressions. Required Access Level: ViewContacts, ViewSuppressions
 pub async fn suppressions_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Suppression>, Error<SuppressionsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/suppressions", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -438,10 +502,20 @@ pub async fn suppressions_get(configuration: &configuration::Configuration, limi
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsGetError> = serde_json::from_str(&content).ok();
@@ -452,20 +526,20 @@ pub async fn suppressions_get(configuration: &configuration::Configuration, limi
 /// Retrieve your list of unsubscribes. Required Access Level: ViewContacts, ViewSuppressions
 pub async fn suppressions_unsubscribes_get(configuration: &configuration::Configuration, search: Option<&str>, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Suppression>, Error<SuppressionsUnsubscribesGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_search = search;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_search = search;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/suppressions/unsubscribes", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_search {
+    if let Some(ref param_value) = p_query_search {
         req_builder = req_builder.query(&[("search", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -484,10 +558,20 @@ pub async fn suppressions_unsubscribes_get(configuration: &configuration::Config
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsUnsubscribesGetError> = serde_json::from_str(&content).ok();
@@ -498,7 +582,7 @@ pub async fn suppressions_unsubscribes_get(configuration: &configuration::Config
 /// Add Unsubscribes. Required Access Level: ModifyContacts, ModifySuppressions
 pub async fn suppressions_unsubscribes_import_post(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>) -> Result<(), Error<SuppressionsUnsubscribesImportPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_file = file;
+    let p_form_file = file;
 
     let uri_str = format!("{}/suppressions/unsubscribes/import", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -515,7 +599,13 @@ pub async fn suppressions_unsubscribes_import_post(configuration: &configuration
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
     let mut multipart_form = reqwest::multipart::Form::new();
-    // TODO: support file upload for 'file' parameter
+    if let Some(ref param_value) = p_form_file {
+                let file = TokioFile::open(param_value).await?;
+                let stream = FramedRead::new(file, BytesCodec::new());
+                let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+                multipart_form = multipart_form.part("file", file_part);
+    }
     req_builder = req_builder.multipart(multipart_form);
 
     let req = req_builder.build()?;
@@ -535,7 +625,7 @@ pub async fn suppressions_unsubscribes_import_post(configuration: &configuration
 /// Add Unsubscribes. Required Access Level: ModifyContacts, ModifySuppressions
 pub async fn suppressions_unsubscribes_post(configuration: &configuration::Configuration, request_body: Vec<String>) -> Result<Vec<models::Suppression>, Error<SuppressionsUnsubscribesPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_request_body = request_body;
+    let p_body_request_body = request_body;
 
     let uri_str = format!("{}/suppressions/unsubscribes", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -551,16 +641,26 @@ pub async fn suppressions_unsubscribes_post(configuration: &configuration::Confi
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_request_body);
+    req_builder = req_builder.json(&p_body_request_body);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Suppression&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SuppressionsUnsubscribesPostError> = serde_json::from_str(&content).ok();

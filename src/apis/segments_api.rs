@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`segments_by_name_delete`]
@@ -54,9 +54,9 @@ pub enum SegmentsPostError {
 /// Delete an existing segment. Required Access Level: ModifyContacts
 pub async fn segments_by_name_delete(configuration: &configuration::Configuration, name: &str) -> Result<(), Error<SegmentsByNameDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/segments/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/segments/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -88,9 +88,9 @@ pub async fn segments_by_name_delete(configuration: &configuration::Configuratio
 /// Returns details for the specified segment. Required Access Level: ViewContacts
 pub async fn segments_by_name_get(configuration: &configuration::Configuration, name: &str) -> Result<models::Segment, Error<SegmentsByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/segments/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/segments/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -109,10 +109,20 @@ pub async fn segments_by_name_get(configuration: &configuration::Configuration, 
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Segment`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Segment`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SegmentsByNameGetError> = serde_json::from_str(&content).ok();
@@ -123,10 +133,10 @@ pub async fn segments_by_name_get(configuration: &configuration::Configuration, 
 /// Rename or change RULE for your segment. Required Access Level: ModifyContacts
 pub async fn segments_by_name_put(configuration: &configuration::Configuration, name: &str, segment_payload: models::SegmentPayload) -> Result<models::Segment, Error<SegmentsByNamePutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_segment_payload = segment_payload;
+    let p_path_name = name;
+    let p_body_segment_payload = segment_payload;
 
-    let uri_str = format!("{}/segments/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/segments/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -140,16 +150,26 @@ pub async fn segments_by_name_put(configuration: &configuration::Configuration, 
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_segment_payload);
+    req_builder = req_builder.json(&p_body_segment_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Segment`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Segment`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SegmentsByNamePutError> = serde_json::from_str(&content).ok();
@@ -160,16 +180,16 @@ pub async fn segments_by_name_put(configuration: &configuration::Configuration, 
 /// Returns a list of all your available Segments. Required Access Level: ViewContacts
 pub async fn segments_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Segment>, Error<SegmentsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/segments", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -188,10 +208,20 @@ pub async fn segments_get(configuration: &configuration::Configuration, limit: O
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Segment&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Segment&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SegmentsGetError> = serde_json::from_str(&content).ok();
@@ -202,7 +232,7 @@ pub async fn segments_get(configuration: &configuration::Configuration, limit: O
 /// Add a new segment, based on specified RULE. Required Access Level: ModifyContacts
 pub async fn segments_post(configuration: &configuration::Configuration, segment_payload: models::SegmentPayload) -> Result<models::Segment, Error<SegmentsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_segment_payload = segment_payload;
+    let p_body_segment_payload = segment_payload;
 
     let uri_str = format!("{}/segments", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -218,16 +248,26 @@ pub async fn segments_post(configuration: &configuration::Configuration, segment
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_segment_payload);
+    req_builder = req_builder.json(&p_body_segment_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Segment`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Segment`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SegmentsPostError> = serde_json::from_str(&content).ok();

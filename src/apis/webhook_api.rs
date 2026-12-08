@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`webhook_by_publicid_delete`]
@@ -61,9 +61,9 @@ pub enum WebhookPostError {
 /// Delete the specified notifications webhook. Required Access Level: ModifyWebNotifications
 pub async fn webhook_by_publicid_delete(configuration: &configuration::Configuration, publicid: &str) -> Result<(), Error<WebhookByPublicidDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_publicid = publicid;
+    let p_path_publicid = publicid;
 
-    let uri_str = format!("{}/webhook/{publicid}", configuration.base_path, publicid=crate::apis::urlencode(p_publicid));
+    let uri_str = format!("{}/webhook/{publicid}", configuration.base_path, publicid=crate::apis::urlencode(p_path_publicid));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -95,9 +95,9 @@ pub async fn webhook_by_publicid_delete(configuration: &configuration::Configura
 /// Load notifications webhook details. Required Access Level: ViewWebNotifications
 pub async fn webhook_by_publicid_get(configuration: &configuration::Configuration, publicid: &str) -> Result<models::Webhook, Error<WebhookByPublicidGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_publicid = publicid;
+    let p_path_publicid = publicid;
 
-    let uri_str = format!("{}/webhook/{publicid}", configuration.base_path, publicid=crate::apis::urlencode(p_publicid));
+    let uri_str = format!("{}/webhook/{publicid}", configuration.base_path, publicid=crate::apis::urlencode(p_path_publicid));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -116,10 +116,20 @@ pub async fn webhook_by_publicid_get(configuration: &configuration::Configuratio
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Webhook`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Webhook`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<WebhookByPublicidGetError> = serde_json::from_str(&content).ok();
@@ -130,10 +140,10 @@ pub async fn webhook_by_publicid_get(configuration: &configuration::Configuratio
 /// Update notification webhook. Required Access Level: ModifyWebNotifications
 pub async fn webhook_by_publicid_put(configuration: &configuration::Configuration, publicid: &str, webhook_update_payload: models::WebhookUpdatePayload) -> Result<models::Webhook, Error<WebhookByPublicidPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_publicid = publicid;
-    let p_webhook_update_payload = webhook_update_payload;
+    let p_path_publicid = publicid;
+    let p_body_webhook_update_payload = webhook_update_payload;
 
-    let uri_str = format!("{}/webhook/{publicid}", configuration.base_path, publicid=crate::apis::urlencode(p_publicid));
+    let uri_str = format!("{}/webhook/{publicid}", configuration.base_path, publicid=crate::apis::urlencode(p_path_publicid));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -147,16 +157,26 @@ pub async fn webhook_by_publicid_put(configuration: &configuration::Configuratio
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_webhook_update_payload);
+    req_builder = req_builder.json(&p_body_webhook_update_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Webhook`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Webhook`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<WebhookByPublicidPutError> = serde_json::from_str(&content).ok();
@@ -167,9 +187,9 @@ pub async fn webhook_by_publicid_put(configuration: &configuration::Configuratio
 /// Replace the signing secret of a webhook created with signing. The old secret stops being used at once - there is no grace period.             The new secret is returned only in this response. Notifications your endpoint rejects while it still has the old secret are retried and signed with the new one. Required Access Level: ModifyWebNotifications
 pub async fn webhook_by_publicid_secret_rotate_post(configuration: &configuration::Configuration, publicid: &str) -> Result<models::Webhook, Error<WebhookByPublicidSecretRotatePostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_publicid = publicid;
+    let p_path_publicid = publicid;
 
-    let uri_str = format!("{}/webhook/{publicid}/secret/rotate", configuration.base_path, publicid=crate::apis::urlencode(p_publicid));
+    let uri_str = format!("{}/webhook/{publicid}/secret/rotate", configuration.base_path, publicid=crate::apis::urlencode(p_path_publicid));
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -188,10 +208,20 @@ pub async fn webhook_by_publicid_secret_rotate_post(configuration: &configuratio
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Webhook`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Webhook`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<WebhookByPublicidSecretRotatePostError> = serde_json::from_str(&content).ok();
@@ -202,16 +232,16 @@ pub async fn webhook_by_publicid_secret_rotate_post(configuration: &configuratio
 /// Returns a list of notification webhooks. Required Access Level: ViewWebNotifications
 pub async fn webhook_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::Webhook>, Error<WebhookGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/webhook", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -230,10 +260,20 @@ pub async fn webhook_get(configuration: &configuration::Configuration, limit: Op
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::Webhook&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::Webhook&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<WebhookGetError> = serde_json::from_str(&content).ok();
@@ -244,7 +284,7 @@ pub async fn webhook_get(configuration: &configuration::Configuration, limit: Op
 /// Add a notification webhook. Required Access Level: ModifyWebNotifications
 pub async fn webhook_post(configuration: &configuration::Configuration, webhook_create_payload: models::WebhookCreatePayload) -> Result<models::Webhook, Error<WebhookPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_webhook_create_payload = webhook_create_payload;
+    let p_body_webhook_create_payload = webhook_create_payload;
 
     let uri_str = format!("{}/webhook", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -260,16 +300,26 @@ pub async fn webhook_post(configuration: &configuration::Configuration, webhook_
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_webhook_create_payload);
+    req_builder = req_builder.json(&p_body_webhook_create_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::Webhook`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::Webhook`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<WebhookPostError> = serde_json::from_str(&content).ok();

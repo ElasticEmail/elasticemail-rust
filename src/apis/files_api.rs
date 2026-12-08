@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`files_by_name_delete`]
@@ -54,9 +54,9 @@ pub enum FilesPostError {
 /// Permanently deletes the file from your Account. Required Access Level: ModifyFiles
 pub async fn files_by_name_delete(configuration: &configuration::Configuration, name: &str) -> Result<(), Error<FilesByNameDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/files/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/files/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -88,9 +88,9 @@ pub async fn files_by_name_delete(configuration: &configuration::Configuration, 
 /// Gets content of the specified File. Required Access Level: ViewFiles
 pub async fn files_by_name_get(configuration: &configuration::Configuration, name: &str) -> Result<reqwest::Response, Error<FilesByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/files/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/files/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -122,9 +122,9 @@ pub async fn files_by_name_get(configuration: &configuration::Configuration, nam
 /// Returns the specified File's details. Required Access Level: ViewFiles
 pub async fn files_by_name_info_get(configuration: &configuration::Configuration, name: &str) -> Result<models::FileInfo, Error<FilesByNameInfoGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
+    let p_path_name = name;
 
-    let uri_str = format!("{}/files/{name}/info", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/files/{name}/info", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -143,10 +143,20 @@ pub async fn files_by_name_info_get(configuration: &configuration::Configuration
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::FileInfo`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::FileInfo`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<FilesByNameInfoGetError> = serde_json::from_str(&content).ok();
@@ -157,16 +167,16 @@ pub async fn files_by_name_info_get(configuration: &configuration::Configuration
 /// Returns a list of all your available files. Required Access Level: ViewFiles
 pub async fn files_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::FileInfo>, Error<FilesGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/files", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -185,10 +195,20 @@ pub async fn files_get(configuration: &configuration::Configuration, limit: Opti
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::FileInfo&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::FileInfo&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<FilesGetError> = serde_json::from_str(&content).ok();
@@ -199,13 +219,13 @@ pub async fn files_get(configuration: &configuration::Configuration, limit: Opti
 /// Uploads selected file to the server. Required Access Level: ModifyFiles
 pub async fn files_post(configuration: &configuration::Configuration, file_payload: models::FilePayload, expires_after_days: Option<i32>) -> Result<models::FileInfo, Error<FilesPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_file_payload = file_payload;
-    let p_expires_after_days = expires_after_days;
+    let p_body_file_payload = file_payload;
+    let p_query_expires_after_days = expires_after_days;
 
     let uri_str = format!("{}/files", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_expires_after_days {
+    if let Some(ref param_value) = p_query_expires_after_days {
         req_builder = req_builder.query(&[("expiresAfterDays", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -219,16 +239,26 @@ pub async fn files_post(configuration: &configuration::Configuration, file_paylo
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_file_payload);
+    req_builder = req_builder.json(&p_body_file_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::FileInfo`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::FileInfo`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<FilesPostError> = serde_json::from_str(&content).ok();

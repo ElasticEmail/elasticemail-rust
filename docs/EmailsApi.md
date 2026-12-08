@@ -7,11 +7,8 @@ Method | HTTP request | Description
 [**emails_by_msgid_view_get**](EmailsApi.md#emails_by_msgid_view_get) | **GET** /emails/{msgid}/view | View Email
 [**emails_by_transactionid_status_get**](EmailsApi.md#emails_by_transactionid_status_get) | **GET** /emails/{transactionid}/status | Get Status
 [**emails_mergefile_post**](EmailsApi.md#emails_mergefile_post) | **POST** /emails/mergefile | Send Bulk Emails CSV
-[**emails_mergefile_post_with_idempotency_key**](EmailsApi.md#emails_mergefile_post_with_idempotency_key) | **POST** /emails/mergefile | Send Bulk Emails CSV (with Idempotency-Key)
 [**emails_post**](EmailsApi.md#emails_post) | **POST** /emails | Send Bulk Emails
-[**emails_post_with_idempotency_key**](EmailsApi.md#emails_post_with_idempotency_key) | **POST** /emails | Send Bulk Emails (with Idempotency-Key)
 [**emails_transactional_post**](EmailsApi.md#emails_transactional_post) | **POST** /emails/transactional | Send Transactional Email
-[**emails_transactional_post_with_idempotency_key**](EmailsApi.md#emails_transactional_post_with_idempotency_key) | **POST** /emails/transactional | Send Transactional Email (with Idempotency-Key)
 
 
 
@@ -87,40 +84,10 @@ Name | Type | Description  | Required | Notes
 
 ## emails_mergefile_post
 
-> models::EmailSend emails_mergefile_post(merge_email_payload)
+> models::EmailSend emails_mergefile_post(merge_email_payload, idempotency_key)
 Send Bulk Emails CSV
 
 Send to a list of contacts submitted in a CSV data file. The first column in the CSV must be the email address and the CSV must contain a header row. Additional fields can be included with a named header row and can be merged with the template using {merge} tags in the content.                           Example CSV:                           email, firstname, lastname              test1@gmail.com, michael, smith              test2@gmail.com, janet, smith                           Merge file must not be empty. Required Access Level: SendHttp
-
-### Parameters
-
-
-Name | Type | Description  | Required | Notes
-------------- | ------------- | ------------- | ------------- | -------------
-**merge_email_payload** | [**MergeEmailPayload**](MergeEmailPayload.md) | Email data | [required] |
-
-### Return type
-
-[**models::EmailSend**](EmailSend.md)
-
-### Authorization
-
-[apikey](../README.md#apikey)
-
-### HTTP request headers
-
-- **Content-Type**: application/json
-- **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-
-## emails_mergefile_post_with_idempotency_key
-
-> models::EmailSend emails_mergefile_post_with_idempotency_key(merge_email_payload, idempotency_key)
-Send Bulk Emails CSV (with Idempotency-Key)
-
-Same as [`emails_mergefile_post`](#emails_mergefile_post), plus an optional `Idempotency-Key` header. Send to a list of contacts submitted in a CSV data file. The first column in the CSV must be the email address and the CSV must contain a header row. Additional fields can be included with a named header row and can be merged with the template using {merge} tags in the content.                           Example CSV:                           email, firstname, lastname              test1@gmail.com, michael, smith              test2@gmail.com, janet, smith                           Merge file must not be empty. Required Access Level: SendHttp
 
 ### Parameters
 
@@ -148,40 +115,10 @@ Name | Type | Description  | Required | Notes
 
 ## emails_post
 
-> models::EmailSend emails_post(email_message_data)
+> models::EmailSend emails_post(email_message_data, idempotency_key)
 Send Bulk Emails
 
 Send bulk merge email. Required Access Level: SendHttp
-
-### Parameters
-
-
-Name | Type | Description  | Required | Notes
-------------- | ------------- | ------------- | ------------- | -------------
-**email_message_data** | [**EmailMessageData**](EmailMessageData.md) | Email data | [required] |
-
-### Return type
-
-[**models::EmailSend**](EmailSend.md)
-
-### Authorization
-
-[apikey](../README.md#apikey)
-
-### HTTP request headers
-
-- **Content-Type**: application/json
-- **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-
-## emails_post_with_idempotency_key
-
-> models::EmailSend emails_post_with_idempotency_key(email_message_data, idempotency_key)
-Send Bulk Emails (with Idempotency-Key)
-
-Same as [`emails_post`](#emails_post), plus an optional `Idempotency-Key` header. Send bulk merge email. Required Access Level: SendHttp
 
 ### Parameters
 
@@ -209,39 +146,10 @@ Name | Type | Description  | Required | Notes
 
 ## emails_transactional_post
 
-> models::EmailSend emails_transactional_post(email_transactional_message_data)
+> models::EmailSend emails_transactional_post(email_transactional_message_data, idempotency_key)
 Send Transactional Email
 
 Send transactional emails (recipients will be known to each other). Required Access Level: SendHttp
-
-### Parameters
-
-
-Name | Type | Description  | Required | Notes
-------------- | ------------- | ------------- | ------------- | -------------
-**email_transactional_message_data** | [**EmailTransactionalMessageData**](EmailTransactionalMessageData.md) | Email data | [required] |
-
-### Return type
-
-[**models::EmailSend**](EmailSend.md)
-
-### Authorization
-
-[apikey](../README.md#apikey)
-
-### HTTP request headers
-
-- **Content-Type**: application/json
-- **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-## emails_transactional_post_with_idempotency_key
-
-> models::EmailSend emails_transactional_post_with_idempotency_key(email_transactional_message_data, idempotency_key)
-Send Transactional Email (with Idempotency-Key)
-
-Same as [`emails_transactional_post`](#emails_transactional_post), plus an optional `Idempotency-Key` header. Send transactional emails (recipients will be known to each other). Required Access Level: SendHttp
 
 ### Parameters
 
