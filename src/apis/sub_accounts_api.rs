@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`subaccounts_by_email_apikey_get`]
@@ -68,9 +68,9 @@ pub enum SubaccountsPostError {
 /// Returns API key token for the specified SubAccount.             The default API key created for the subaccount has a 48-hour expiration period. Required Access Level: ModifySubAccounts
 pub async fn subaccounts_by_email_apikey_get(configuration: &configuration::Configuration, email: &str) -> Result<String, Error<SubaccountsByEmailApikeyGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/subaccounts/{email}/apikey", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/subaccounts/{email}/apikey", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -89,10 +89,20 @@ pub async fn subaccounts_by_email_apikey_get(configuration: &configuration::Conf
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `String`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `String`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SubaccountsByEmailApikeyGetError> = serde_json::from_str(&content).ok();
@@ -103,10 +113,10 @@ pub async fn subaccounts_by_email_apikey_get(configuration: &configuration::Conf
 /// Update email credits of a subaccount by the given amount. Required Access Level: ModifySubAccounts
 pub async fn subaccounts_by_email_credits_patch(configuration: &configuration::Configuration, email: &str, subaccount_email_credits_payload: models::SubaccountEmailCreditsPayload) -> Result<(), Error<SubaccountsByEmailCreditsPatchError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
-    let p_subaccount_email_credits_payload = subaccount_email_credits_payload;
+    let p_path_email = email;
+    let p_body_subaccount_email_credits_payload = subaccount_email_credits_payload;
 
-    let uri_str = format!("{}/subaccounts/{email}/credits", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/subaccounts/{email}/credits", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::PATCH, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -120,7 +130,7 @@ pub async fn subaccounts_by_email_credits_patch(configuration: &configuration::C
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_subaccount_email_credits_payload);
+    req_builder = req_builder.json(&p_body_subaccount_email_credits_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
@@ -139,9 +149,9 @@ pub async fn subaccounts_by_email_credits_patch(configuration: &configuration::C
 /// Deletes specified SubAccount. An email will be sent to confirm this change. Required Access Level: ModifySubAccounts
 pub async fn subaccounts_by_email_delete(configuration: &configuration::Configuration, email: &str) -> Result<(), Error<SubaccountsByEmailDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/subaccounts/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/subaccounts/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -173,9 +183,9 @@ pub async fn subaccounts_by_email_delete(configuration: &configuration::Configur
 /// Returns details for the specified SubAccount. Required Access Level: ViewSubAccounts
 pub async fn subaccounts_by_email_get(configuration: &configuration::Configuration, email: &str) -> Result<models::SubAccountInfo, Error<SubaccountsByEmailGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/subaccounts/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/subaccounts/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -194,10 +204,20 @@ pub async fn subaccounts_by_email_get(configuration: &configuration::Configurati
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SubAccountInfo`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::SubAccountInfo`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SubaccountsByEmailGetError> = serde_json::from_str(&content).ok();
@@ -208,10 +228,10 @@ pub async fn subaccounts_by_email_get(configuration: &configuration::Configurati
 /// Update SubAccount email settings. Required Access Level: ModifySubAccounts
 pub async fn subaccounts_by_email_settings_email_put(configuration: &configuration::Configuration, email: &str, subaccount_email_settings: models::SubaccountEmailSettings) -> Result<models::SubaccountEmailSettings, Error<SubaccountsByEmailSettingsEmailPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
-    let p_subaccount_email_settings = subaccount_email_settings;
+    let p_path_email = email;
+    let p_body_subaccount_email_settings = subaccount_email_settings;
 
-    let uri_str = format!("{}/subaccounts/{email}/settings/email", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/subaccounts/{email}/settings/email", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -225,16 +245,26 @@ pub async fn subaccounts_by_email_settings_email_put(configuration: &configurati
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_subaccount_email_settings);
+    req_builder = req_builder.json(&p_body_subaccount_email_settings);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SubaccountEmailSettings`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::SubaccountEmailSettings`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SubaccountsByEmailSettingsEmailPutError> = serde_json::from_str(&content).ok();
@@ -245,16 +275,16 @@ pub async fn subaccounts_by_email_settings_email_put(configuration: &configurati
 /// Returns a list of all your SubAccounts. Required Access Level: ViewSubAccounts
 pub async fn subaccounts_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::SubAccountInfo>, Error<SubaccountsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/subaccounts", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -273,10 +303,20 @@ pub async fn subaccounts_get(configuration: &configuration::Configuration, limit
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::SubAccountInfo&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::SubAccountInfo&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SubaccountsGetError> = serde_json::from_str(&content).ok();
@@ -287,7 +327,7 @@ pub async fn subaccounts_get(configuration: &configuration::Configuration, limit
 /// Add a new SubAccount to your Account. To receive an access token for this SubAccount, make a POST security/apikeys request using the 'subaccount' parameter.             The default API key created for the subaccount has a 48-hour expiration period. Required Access Level: ModifySubAccounts
 pub async fn subaccounts_post(configuration: &configuration::Configuration, subaccount_payload: models::SubaccountPayload) -> Result<models::SubAccountInfo, Error<SubaccountsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_subaccount_payload = subaccount_payload;
+    let p_body_subaccount_payload = subaccount_payload;
 
     let uri_str = format!("{}/subaccounts", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -303,16 +343,26 @@ pub async fn subaccounts_post(configuration: &configuration::Configuration, suba
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_subaccount_payload);
+    req_builder = req_builder.json(&p_body_subaccount_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SubAccountInfo`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::SubAccountInfo`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SubaccountsPostError> = serde_json::from_str(&content).ok();

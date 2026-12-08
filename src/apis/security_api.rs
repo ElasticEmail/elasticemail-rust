@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`security_apikeys_by_name_delete`]
@@ -89,13 +89,13 @@ pub enum SecuritySmtpPostError {
 /// Delete your existing ApiKey. Required Access Level: ModifyAccessTokens
 pub async fn security_apikeys_by_name_delete(configuration: &configuration::Configuration, name: &str, subaccount: Option<&str>) -> Result<(), Error<SecurityApikeysByNameDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_subaccount = subaccount;
+    let p_path_name = name;
+    let p_query_subaccount = subaccount;
 
-    let uri_str = format!("{}/security/apikeys/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/security/apikeys/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
-    if let Some(ref param_value) = p_subaccount {
+    if let Some(ref param_value) = p_query_subaccount {
         req_builder = req_builder.query(&[("subaccount", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -127,13 +127,13 @@ pub async fn security_apikeys_by_name_delete(configuration: &configuration::Conf
 /// Load your existing ApiKey info. Required Access Level: ViewAccessTokens
 pub async fn security_apikeys_by_name_get(configuration: &configuration::Configuration, name: &str, subaccount: Option<&str>) -> Result<models::ApiKey, Error<SecurityApikeysByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_subaccount = subaccount;
+    let p_path_name = name;
+    let p_query_subaccount = subaccount;
 
-    let uri_str = format!("{}/security/apikeys/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/security/apikeys/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_subaccount {
+    if let Some(ref param_value) = p_query_subaccount {
         req_builder = req_builder.query(&[("subaccount", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -152,10 +152,20 @@ pub async fn security_apikeys_by_name_get(configuration: &configuration::Configu
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ApiKey`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ApiKey`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecurityApikeysByNameGetError> = serde_json::from_str(&content).ok();
@@ -166,10 +176,10 @@ pub async fn security_apikeys_by_name_get(configuration: &configuration::Configu
 /// Update your existing ApiKey. Required Access Level: ModifyAccessTokens
 pub async fn security_apikeys_by_name_put(configuration: &configuration::Configuration, name: &str, api_key_payload: models::ApiKeyPayload) -> Result<models::ApiKey, Error<SecurityApikeysByNamePutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_api_key_payload = api_key_payload;
+    let p_path_name = name;
+    let p_body_api_key_payload = api_key_payload;
 
-    let uri_str = format!("{}/security/apikeys/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/security/apikeys/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -183,16 +193,26 @@ pub async fn security_apikeys_by_name_put(configuration: &configuration::Configu
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_api_key_payload);
+    req_builder = req_builder.json(&p_body_api_key_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::ApiKey`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::ApiKey`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecurityApikeysByNamePutError> = serde_json::from_str(&content).ok();
@@ -203,12 +223,12 @@ pub async fn security_apikeys_by_name_put(configuration: &configuration::Configu
 /// List all your existing ApiKeys. Required Access Level: ViewAccessTokens
 pub async fn security_apikeys_get(configuration: &configuration::Configuration, subaccount: Option<&str>) -> Result<Vec<models::ApiKey>, Error<SecurityApikeysGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_subaccount = subaccount;
+    let p_query_subaccount = subaccount;
 
     let uri_str = format!("{}/security/apikeys", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_subaccount {
+    if let Some(ref param_value) = p_query_subaccount {
         req_builder = req_builder.query(&[("subaccount", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -227,10 +247,20 @@ pub async fn security_apikeys_get(configuration: &configuration::Configuration, 
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::ApiKey&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::ApiKey&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecurityApikeysGetError> = serde_json::from_str(&content).ok();
@@ -241,7 +271,7 @@ pub async fn security_apikeys_get(configuration: &configuration::Configuration, 
 /// Add a new ApiKey. Required Access Level: ModifyAccessTokens
 pub async fn security_apikeys_post(configuration: &configuration::Configuration, api_key_payload: models::ApiKeyPayload) -> Result<models::NewApiKey, Error<SecurityApikeysPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_api_key_payload = api_key_payload;
+    let p_body_api_key_payload = api_key_payload;
 
     let uri_str = format!("{}/security/apikeys", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -257,16 +287,26 @@ pub async fn security_apikeys_post(configuration: &configuration::Configuration,
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_api_key_payload);
+    req_builder = req_builder.json(&p_body_api_key_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::NewApiKey`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::NewApiKey`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecurityApikeysPostError> = serde_json::from_str(&content).ok();
@@ -277,13 +317,13 @@ pub async fn security_apikeys_post(configuration: &configuration::Configuration,
 /// Delete your existing SMTP Credentials. Required Access Level: ModifyAccessTokens
 pub async fn security_smtp_by_name_delete(configuration: &configuration::Configuration, name: &str, subaccount: Option<&str>) -> Result<(), Error<SecuritySmtpByNameDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_subaccount = subaccount;
+    let p_path_name = name;
+    let p_query_subaccount = subaccount;
 
-    let uri_str = format!("{}/security/smtp/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/security/smtp/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
-    if let Some(ref param_value) = p_subaccount {
+    if let Some(ref param_value) = p_query_subaccount {
         req_builder = req_builder.query(&[("subaccount", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -315,13 +355,13 @@ pub async fn security_smtp_by_name_delete(configuration: &configuration::Configu
 /// Load your existing SMTP Credential info. Required Access Level: ViewAccessTokens
 pub async fn security_smtp_by_name_get(configuration: &configuration::Configuration, name: &str, subaccount: Option<&str>) -> Result<models::SmtpCredentials, Error<SecuritySmtpByNameGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_subaccount = subaccount;
+    let p_path_name = name;
+    let p_query_subaccount = subaccount;
 
-    let uri_str = format!("{}/security/smtp/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/security/smtp/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_subaccount {
+    if let Some(ref param_value) = p_query_subaccount {
         req_builder = req_builder.query(&[("subaccount", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -340,10 +380,20 @@ pub async fn security_smtp_by_name_get(configuration: &configuration::Configurat
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SmtpCredentials`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::SmtpCredentials`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecuritySmtpByNameGetError> = serde_json::from_str(&content).ok();
@@ -354,10 +404,10 @@ pub async fn security_smtp_by_name_get(configuration: &configuration::Configurat
 /// Update your existing SMTP Credentials. Required Access Level: ModifyAccessTokens
 pub async fn security_smtp_by_name_put(configuration: &configuration::Configuration, name: &str, smtp_credentials_payload: models::SmtpCredentialsPayload) -> Result<models::SmtpCredentials, Error<SecuritySmtpByNamePutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_name = name;
-    let p_smtp_credentials_payload = smtp_credentials_payload;
+    let p_path_name = name;
+    let p_body_smtp_credentials_payload = smtp_credentials_payload;
 
-    let uri_str = format!("{}/security/smtp/{name}", configuration.base_path, name=crate::apis::urlencode(p_name));
+    let uri_str = format!("{}/security/smtp/{name}", configuration.base_path, name=crate::apis::urlencode(p_path_name));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -371,16 +421,26 @@ pub async fn security_smtp_by_name_put(configuration: &configuration::Configurat
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_smtp_credentials_payload);
+    req_builder = req_builder.json(&p_body_smtp_credentials_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::SmtpCredentials`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::SmtpCredentials`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecuritySmtpByNamePutError> = serde_json::from_str(&content).ok();
@@ -391,12 +451,12 @@ pub async fn security_smtp_by_name_put(configuration: &configuration::Configurat
 /// List all your existing SMTP Credentials. Required Access Level: ViewAccessTokens
 pub async fn security_smtp_get(configuration: &configuration::Configuration, subaccount: Option<&str>) -> Result<Vec<models::SmtpCredentials>, Error<SecuritySmtpGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_subaccount = subaccount;
+    let p_query_subaccount = subaccount;
 
     let uri_str = format!("{}/security/smtp", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_subaccount {
+    if let Some(ref param_value) = p_query_subaccount {
         req_builder = req_builder.query(&[("subaccount", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -415,10 +475,20 @@ pub async fn security_smtp_get(configuration: &configuration::Configuration, sub
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::SmtpCredentials&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::SmtpCredentials&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecuritySmtpGetError> = serde_json::from_str(&content).ok();
@@ -429,7 +499,7 @@ pub async fn security_smtp_get(configuration: &configuration::Configuration, sub
 /// Add new SMTP Credential. Required Access Level: ModifyAccessTokens
 pub async fn security_smtp_post(configuration: &configuration::Configuration, smtp_credentials_payload: models::SmtpCredentialsPayload) -> Result<models::NewSmtpCredentials, Error<SecuritySmtpPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_smtp_credentials_payload = smtp_credentials_payload;
+    let p_body_smtp_credentials_payload = smtp_credentials_payload;
 
     let uri_str = format!("{}/security/smtp", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -445,16 +515,26 @@ pub async fn security_smtp_post(configuration: &configuration::Configuration, sm
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_smtp_credentials_payload);
+    req_builder = req_builder.json(&p_body_smtp_credentials_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::NewSmtpCredentials`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::NewSmtpCredentials`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<SecuritySmtpPostError> = serde_json::from_str(&content).ok();

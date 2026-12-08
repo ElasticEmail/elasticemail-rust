@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`emails_by_msgid_view_get`]
@@ -33,6 +33,10 @@ pub enum EmailsByTransactionidStatusGetError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EmailsMergefilePostError {
+    Status400(),
+    Status409(),
+    Status422(),
+    Status503(),
     UnknownValue(serde_json::Value),
 }
 
@@ -40,6 +44,10 @@ pub enum EmailsMergefilePostError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EmailsPostError {
+    Status400(),
+    Status409(),
+    Status422(),
+    Status503(),
     UnknownValue(serde_json::Value),
 }
 
@@ -47,6 +55,10 @@ pub enum EmailsPostError {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EmailsTransactionalPostError {
+    Status400(),
+    Status409(),
+    Status422(),
+    Status503(),
     UnknownValue(serde_json::Value),
 }
 
@@ -54,9 +66,9 @@ pub enum EmailsTransactionalPostError {
 /// Returns email details for viewing or rendering. Required Access Level: None
 pub async fn emails_by_msgid_view_get(configuration: &configuration::Configuration, msgid: &str) -> Result<models::EmailData, Error<EmailsByMsgidViewGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_msgid = msgid;
+    let p_path_msgid = msgid;
 
-    let uri_str = format!("{}/emails/{msgid}/view", configuration.base_path, msgid=crate::apis::urlencode(p_msgid));
+    let uri_str = format!("{}/emails/{msgid}/view", configuration.base_path, msgid=crate::apis::urlencode(p_path_msgid));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -75,10 +87,20 @@ pub async fn emails_by_msgid_view_get(configuration: &configuration::Configurati
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailData`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailData`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EmailsByMsgidViewGetError> = serde_json::from_str(&content).ok();
@@ -89,49 +111,49 @@ pub async fn emails_by_msgid_view_get(configuration: &configuration::Configurati
 /// Get status details of an email transaction. Required Access Level: ViewReports
 pub async fn emails_by_transactionid_status_get(configuration: &configuration::Configuration, transactionid: &str, show_failed: Option<bool>, show_sent: Option<bool>, show_delivered: Option<bool>, show_pending: Option<bool>, show_opened: Option<bool>, show_clicked: Option<bool>, show_abuse: Option<bool>, show_unsubscribed: Option<bool>, show_errors: Option<bool>, show_message_ids: Option<bool>) -> Result<models::EmailJobStatus, Error<EmailsByTransactionidStatusGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_transactionid = transactionid;
-    let p_show_failed = show_failed;
-    let p_show_sent = show_sent;
-    let p_show_delivered = show_delivered;
-    let p_show_pending = show_pending;
-    let p_show_opened = show_opened;
-    let p_show_clicked = show_clicked;
-    let p_show_abuse = show_abuse;
-    let p_show_unsubscribed = show_unsubscribed;
-    let p_show_errors = show_errors;
-    let p_show_message_ids = show_message_ids;
+    let p_path_transactionid = transactionid;
+    let p_query_show_failed = show_failed;
+    let p_query_show_sent = show_sent;
+    let p_query_show_delivered = show_delivered;
+    let p_query_show_pending = show_pending;
+    let p_query_show_opened = show_opened;
+    let p_query_show_clicked = show_clicked;
+    let p_query_show_abuse = show_abuse;
+    let p_query_show_unsubscribed = show_unsubscribed;
+    let p_query_show_errors = show_errors;
+    let p_query_show_message_ids = show_message_ids;
 
-    let uri_str = format!("{}/emails/{transactionid}/status", configuration.base_path, transactionid=crate::apis::urlencode(p_transactionid));
+    let uri_str = format!("{}/emails/{transactionid}/status", configuration.base_path, transactionid=crate::apis::urlencode(p_path_transactionid));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_show_failed {
+    if let Some(ref param_value) = p_query_show_failed {
         req_builder = req_builder.query(&[("showFailed", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_sent {
+    if let Some(ref param_value) = p_query_show_sent {
         req_builder = req_builder.query(&[("showSent", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_delivered {
+    if let Some(ref param_value) = p_query_show_delivered {
         req_builder = req_builder.query(&[("showDelivered", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_pending {
+    if let Some(ref param_value) = p_query_show_pending {
         req_builder = req_builder.query(&[("showPending", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_opened {
+    if let Some(ref param_value) = p_query_show_opened {
         req_builder = req_builder.query(&[("showOpened", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_clicked {
+    if let Some(ref param_value) = p_query_show_clicked {
         req_builder = req_builder.query(&[("showClicked", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_abuse {
+    if let Some(ref param_value) = p_query_show_abuse {
         req_builder = req_builder.query(&[("showAbuse", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_unsubscribed {
+    if let Some(ref param_value) = p_query_show_unsubscribed {
         req_builder = req_builder.query(&[("showUnsubscribed", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_errors {
+    if let Some(ref param_value) = p_query_show_errors {
         req_builder = req_builder.query(&[("showErrors", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_show_message_ids {
+    if let Some(ref param_value) = p_query_show_message_ids {
         req_builder = req_builder.query(&[("showMessageIDs", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -150,10 +172,20 @@ pub async fn emails_by_transactionid_status_get(configuration: &configuration::C
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailJobStatus`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailJobStatus`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EmailsByTransactionidStatusGetError> = serde_json::from_str(&content).ok();
@@ -161,23 +193,18 @@ pub async fn emails_by_transactionid_status_get(configuration: &configuration::C
     }
 }
 
-// HAND-WRITTEN (not generated) - keep on regeneration. The generator adds the optional
-// Idempotency-Key header as a third positional argument of `emails_mergefile_post`; to keep 4.x
-// non-breaking, `emails_mergefile_post` keeps its 4.3.0 signature and the generated function
-// is renamed to `emails_mergefile_post_with_idempotency_key`.
 /// Send to a list of contacts submitted in a CSV data file. The first column in the CSV must be the email address and the CSV must contain a header row. Additional fields can be included with a named header row and can be merged with the template using {merge} tags in the content.                           Example CSV:                           email, firstname, lastname              test1@gmail.com, michael, smith              test2@gmail.com, janet, smith                           Merge file must not be empty. Required Access Level: SendHttp
-pub async fn emails_mergefile_post(configuration: &configuration::Configuration, merge_email_payload: models::MergeEmailPayload) -> Result<models::EmailSend, Error<EmailsMergefilePostError>> {
+pub async fn emails_mergefile_post(configuration: &configuration::Configuration, merge_email_payload: models::MergeEmailPayload, ) -> Result<models::EmailSend, Error<EmailsMergefilePostError>> {
     emails_mergefile_post_with_idempotency_key(configuration, merge_email_payload, None).await
 }
 
-// HAND-WRITTEN rename (generated as `emails_mergefile_post`), see above.
 /// Send to a list of contacts submitted in a CSV data file. The first column in the CSV must be the email address and the CSV must contain a header row. Additional fields can be included with a named header row and can be merged with the template using {merge} tags in the content.                           Example CSV:                           email, firstname, lastname              test1@gmail.com, michael, smith              test2@gmail.com, janet, smith                           Merge file must not be empty. Required Access Level: SendHttp
 ///
-/// `idempotency_key` is sent as the `Idempotency-Key` header and makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. `None` sends no header.
+/// `idempotency_key` is sent as the `Idempotency-Key` header: Makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. `None` sends no header.
 pub async fn emails_mergefile_post_with_idempotency_key(configuration: &configuration::Configuration, merge_email_payload: models::MergeEmailPayload, idempotency_key: Option<&str>) -> Result<models::EmailSend, Error<EmailsMergefilePostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_merge_email_payload = merge_email_payload;
-    let p_idempotency_key = idempotency_key;
+    let p_body_merge_email_payload = merge_email_payload;
+    let p_header_idempotency_key = idempotency_key;
 
     let uri_str = format!("{}/emails/mergefile", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -185,7 +212,7 @@ pub async fn emails_mergefile_post_with_idempotency_key(configuration: &configur
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_idempotency_key {
+    if let Some(param_value) = p_header_idempotency_key {
         req_builder = req_builder.header("Idempotency-Key", param_value.to_string());
     }
     if let Some(ref apikey) = configuration.api_key {
@@ -196,16 +223,26 @@ pub async fn emails_mergefile_post_with_idempotency_key(configuration: &configur
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_merge_email_payload);
+    req_builder = req_builder.json(&p_body_merge_email_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailSend`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailSend`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EmailsMergefilePostError> = serde_json::from_str(&content).ok();
@@ -213,23 +250,18 @@ pub async fn emails_mergefile_post_with_idempotency_key(configuration: &configur
     }
 }
 
-// HAND-WRITTEN (not generated) - keep on regeneration. The generator adds the optional
-// Idempotency-Key header as a third positional argument of `emails_post`; to keep 4.x
-// non-breaking, `emails_post` keeps its 4.3.0 signature and the generated function
-// is renamed to `emails_post_with_idempotency_key`.
 /// Send bulk merge email. Required Access Level: SendHttp
-pub async fn emails_post(configuration: &configuration::Configuration, email_message_data: models::EmailMessageData) -> Result<models::EmailSend, Error<EmailsPostError>> {
+pub async fn emails_post(configuration: &configuration::Configuration, email_message_data: models::EmailMessageData, ) -> Result<models::EmailSend, Error<EmailsPostError>> {
     emails_post_with_idempotency_key(configuration, email_message_data, None).await
 }
 
-// HAND-WRITTEN rename (generated as `emails_post`), see above.
 /// Send bulk merge email. Required Access Level: SendHttp
 ///
-/// `idempotency_key` is sent as the `Idempotency-Key` header and makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. `None` sends no header.
+/// `idempotency_key` is sent as the `Idempotency-Key` header: Makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. `None` sends no header.
 pub async fn emails_post_with_idempotency_key(configuration: &configuration::Configuration, email_message_data: models::EmailMessageData, idempotency_key: Option<&str>) -> Result<models::EmailSend, Error<EmailsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email_message_data = email_message_data;
-    let p_idempotency_key = idempotency_key;
+    let p_body_email_message_data = email_message_data;
+    let p_header_idempotency_key = idempotency_key;
 
     let uri_str = format!("{}/emails", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -237,7 +269,7 @@ pub async fn emails_post_with_idempotency_key(configuration: &configuration::Con
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_idempotency_key {
+    if let Some(param_value) = p_header_idempotency_key {
         req_builder = req_builder.header("Idempotency-Key", param_value.to_string());
     }
     if let Some(ref apikey) = configuration.api_key {
@@ -248,16 +280,26 @@ pub async fn emails_post_with_idempotency_key(configuration: &configuration::Con
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_email_message_data);
+    req_builder = req_builder.json(&p_body_email_message_data);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailSend`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailSend`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EmailsPostError> = serde_json::from_str(&content).ok();
@@ -265,23 +307,18 @@ pub async fn emails_post_with_idempotency_key(configuration: &configuration::Con
     }
 }
 
-// HAND-WRITTEN (not generated) - keep on regeneration. The generator adds the optional
-// Idempotency-Key header as a third positional argument of `emails_transactional_post`; to keep 4.x
-// non-breaking, `emails_transactional_post` keeps its 4.3.0 signature and the generated function
-// is renamed to `emails_transactional_post_with_idempotency_key`.
 /// Send transactional emails (recipients will be known to each other). Required Access Level: SendHttp
-pub async fn emails_transactional_post(configuration: &configuration::Configuration, email_transactional_message_data: models::EmailTransactionalMessageData) -> Result<models::EmailSend, Error<EmailsTransactionalPostError>> {
+pub async fn emails_transactional_post(configuration: &configuration::Configuration, email_transactional_message_data: models::EmailTransactionalMessageData, ) -> Result<models::EmailSend, Error<EmailsTransactionalPostError>> {
     emails_transactional_post_with_idempotency_key(configuration, email_transactional_message_data, None).await
 }
 
-// HAND-WRITTEN rename (generated as `emails_transactional_post`), see above.
 /// Send transactional emails (recipients will be known to each other). Required Access Level: SendHttp
 ///
-/// `idempotency_key` is sent as the `Idempotency-Key` header and makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. `None` sends no header.
+/// `idempotency_key` is sent as the `Idempotency-Key` header: Makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. `None` sends no header.
 pub async fn emails_transactional_post_with_idempotency_key(configuration: &configuration::Configuration, email_transactional_message_data: models::EmailTransactionalMessageData, idempotency_key: Option<&str>) -> Result<models::EmailSend, Error<EmailsTransactionalPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email_transactional_message_data = email_transactional_message_data;
-    let p_idempotency_key = idempotency_key;
+    let p_body_email_transactional_message_data = email_transactional_message_data;
+    let p_header_idempotency_key = idempotency_key;
 
     let uri_str = format!("{}/emails/transactional", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -289,7 +326,7 @@ pub async fn emails_transactional_post_with_idempotency_key(configuration: &conf
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
-    if let Some(param_value) = p_idempotency_key {
+    if let Some(param_value) = p_header_idempotency_key {
         req_builder = req_builder.header("Idempotency-Key", param_value.to_string());
     }
     if let Some(ref apikey) = configuration.api_key {
@@ -300,16 +337,26 @@ pub async fn emails_transactional_post_with_idempotency_key(configuration: &conf
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_email_transactional_message_data);
+    req_builder = req_builder.json(&p_body_email_transactional_message_data);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailSend`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailSend`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<EmailsTransactionalPostError> = serde_json::from_str(&content).ok();

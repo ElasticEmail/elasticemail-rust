@@ -179,10 +179,10 @@ Request an Export of specified Contacts. Required Access Level: Export
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**file_format** | Option<[**ExportFileFormats**](.md)> | Format of the exported file |  |
+**file_format** | Option<[**ExportFileFormats**](ExportFileFormats.md)> | Format of the exported file |  |
 **rule** | Option<**String**> | Query used for filtering. |  |
 **emails** | Option<[**Vec<String>**](String.md)> | Comma delimited list of contact emails |  |
-**compression_format** | Option<[**CompressionFormat**](.md)> | FileResponse compression format. None or Zip. |  |
+**compression_format** | Option<[**CompressionFormat**](CompressionFormat.md)> | FileResponse compression format. None or Zip. |  |
 **file_name** | Option<**String**> | Name of your file including extension. |  |
 
 ### Return type
@@ -246,7 +246,7 @@ Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
 **list_name** | Option<**String**> | Name of an existing list to add these contacts to |  |
 **encoding_name** | Option<**String**> | In what encoding the file is uploaded |  |
-**file_url** | Option<**String**> | Optional url of csv to import |  |
+**file_url** | Option<**String**> | Optional http or https URL of a CSV file to import. It must lead to a public internet address, not a private, loopback or other internal one. |  |
 **file** | Option<**std::path::PathBuf**> |  |  |
 
 ### Return type

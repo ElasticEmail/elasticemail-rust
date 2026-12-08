@@ -10,9 +10,11 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
+use tokio::fs::File as TokioFile;
+use tokio_util::codec::{BytesCodec, FramedRead};
 
 
 /// struct for typed errors of method [`verifications_by_email_delete`]
@@ -89,9 +91,9 @@ pub enum VerificationsGetError {
 /// Delete a result with given email if exists. Required Access Level: VerifyEmails
 pub async fn verifications_by_email_delete(configuration: &configuration::Configuration, email: &str) -> Result<(), Error<VerificationsByEmailDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/verifications/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/verifications/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -123,9 +125,9 @@ pub async fn verifications_by_email_delete(configuration: &configuration::Config
 /// Returns a result of verified email. Required Access Level: ViewVerifyEmails
 pub async fn verifications_by_email_get(configuration: &configuration::Configuration, email: &str) -> Result<models::EmailValidationResult, Error<VerificationsByEmailGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/verifications/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/verifications/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -144,10 +146,20 @@ pub async fn verifications_by_email_get(configuration: &configuration::Configura
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailValidationResult`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailValidationResult`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<VerificationsByEmailGetError> = serde_json::from_str(&content).ok();
@@ -158,9 +170,9 @@ pub async fn verifications_by_email_get(configuration: &configuration::Configura
 /// Verify single email address and returns result of verification. Required Access Level: VerifyEmails
 pub async fn verifications_by_email_post(configuration: &configuration::Configuration, email: &str) -> Result<models::EmailValidationResult, Error<VerificationsByEmailPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/verifications/{email}", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/verifications/{email}", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -179,10 +191,20 @@ pub async fn verifications_by_email_post(configuration: &configuration::Configur
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::EmailValidationResult`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::EmailValidationResult`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<VerificationsByEmailPostError> = serde_json::from_str(&content).ok();
@@ -193,9 +215,9 @@ pub async fn verifications_by_email_post(configuration: &configuration::Configur
 /// Delete Verification Results if they exist. Required Access Level: VerifyEmails
 pub async fn verifications_files_by_id_delete(configuration: &configuration::Configuration, id: &str) -> Result<(), Error<VerificationsFilesByIdDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/verifications/files/{id}", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/verifications/files/{id}", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -227,9 +249,9 @@ pub async fn verifications_files_by_id_delete(configuration: &configuration::Con
 /// Download verification results as a ZIP file. Required Access Level: ViewVerifyEmails
 pub async fn verifications_files_by_id_result_download_get(configuration: &configuration::Configuration, id: &str) -> Result<reqwest::Response, Error<VerificationsFilesByIdResultDownloadGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/verifications/files/{id}/result/download", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/verifications/files/{id}/result/download", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -261,17 +283,17 @@ pub async fn verifications_files_by_id_result_download_get(configuration: &confi
 /// Returns status and results (if verified) of file with given ID. Required Access Level: ViewVerifyEmails
 pub async fn verifications_files_by_id_result_get(configuration: &configuration::Configuration, id: &str, limit: Option<i32>, offset: Option<i32>) -> Result<models::VerificationFileResultDetails, Error<VerificationsFilesByIdResultGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_path_id = id;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
-    let uri_str = format!("{}/verifications/files/{id}/result", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/verifications/files/{id}/result", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -290,10 +312,20 @@ pub async fn verifications_files_by_id_result_get(configuration: &configuration:
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::VerificationFileResultDetails`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::VerificationFileResultDetails`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<VerificationsFilesByIdResultGetError> = serde_json::from_str(&content).ok();
@@ -304,9 +336,9 @@ pub async fn verifications_files_by_id_result_get(configuration: &configuration:
 /// Start a verification of the previously uploaded file with emails. Required Access Level: VerifyEmails
 pub async fn verifications_files_by_id_verification_post(configuration: &configuration::Configuration, id: &str) -> Result<(), Error<VerificationsFilesByIdVerificationPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/verifications/files/{id}/verification", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/verifications/files/{id}/verification", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -338,7 +370,7 @@ pub async fn verifications_files_by_id_verification_post(configuration: &configu
 /// Uploads a CSV file with list of emails that can then be triggered for verification. An 'email' column is required. Required Access Level: VerifyEmails
 pub async fn verifications_files_post(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>) -> Result<models::VerificationFileResult, Error<VerificationsFilesPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_file = file;
+    let p_form_file = file;
 
     let uri_str = format!("{}/verifications/files", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -355,17 +387,33 @@ pub async fn verifications_files_post(configuration: &configuration::Configurati
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
     let mut multipart_form = reqwest::multipart::Form::new();
-    // TODO: support file upload for 'file' parameter
+    if let Some(ref param_value) = p_form_file {
+                let file = TokioFile::open(param_value).await?;
+                let stream = FramedRead::new(file, BytesCodec::new());
+                let file_name = param_value.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                let file_part = reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(stream)).file_name(file_name);
+                multipart_form = multipart_form.part("file", file_part);
+    }
     req_builder = req_builder.multipart(multipart_form);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::VerificationFileResult`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::VerificationFileResult`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<VerificationsFilesPostError> = serde_json::from_str(&content).ok();
@@ -395,10 +443,20 @@ pub async fn verifications_files_result_get(configuration: &configuration::Confi
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::VerificationFileResult&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::VerificationFileResult&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<VerificationsFilesResultGetError> = serde_json::from_str(&content).ok();
@@ -409,16 +467,16 @@ pub async fn verifications_files_result_get(configuration: &configuration::Confi
 /// Returns a results of all verified single emails. Required Access Level: ViewVerifyEmails
 pub async fn verifications_get(configuration: &configuration::Configuration, limit: Option<i32>, offset: Option<i32>) -> Result<Vec<models::EmailValidationResult>, Error<VerificationsGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_limit = limit;
-    let p_offset = offset;
+    let p_query_limit = limit;
+    let p_query_offset = offset;
 
     let uri_str = format!("{}/verifications", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_limit {
+    if let Some(ref param_value) = p_query_limit {
         req_builder = req_builder.query(&[("limit", &param_value.to_string())]);
     }
-    if let Some(ref param_value) = p_offset {
+    if let Some(ref param_value) = p_query_offset {
         req_builder = req_builder.query(&[("offset", &param_value.to_string())]);
     }
     if let Some(ref user_agent) = configuration.user_agent {
@@ -437,10 +495,20 @@ pub async fn verifications_get(configuration: &configuration::Configuration, lim
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::EmailValidationResult&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::EmailValidationResult&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<VerificationsGetError> = serde_json::from_str(&content).ok();

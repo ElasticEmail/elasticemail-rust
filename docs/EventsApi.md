@@ -29,7 +29,7 @@ Name | Type | Description  | Required | Notes
 **transactionid** | **String** | ID number of transaction | [required] |
 **from** | Option<**String**> | Starting date for search in YYYY-MM-DDThh:mm:ss format. |  |
 **to** | Option<**String**> | Ending date for search in YYYY-MM-DDThh:mm:ss format. |  |
-**order_by** | Option<[**EventsOrderBy**](.md)> |  |  |
+**order_by** | Option<[**EventsOrderBy**](EventsOrderBy.md)> |  |  |
 **limit** | Option<**i32**> | Maximum number of returned items. |  |
 **offset** | Option<**i32**> | How many items should be returned ahead. |  |
 
@@ -62,11 +62,11 @@ Export delivery events log information to the specified file format. Required Ac
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
 **name** | **String** | Name of selected channel. | [required] |
-**event_types** | Option<[**Vec<models::EventType>**](models::EventType.md)> | Types of Events to return |  |
+**event_types** | Option<[**Vec<models::EventType>**](Models__EventType.md)> | Types of Events to return |  |
 **from** | Option<**String**> | Starting date for search in YYYY-MM-DDThh:mm:ss format. |  |
 **to** | Option<**String**> | Ending date for search in YYYY-MM-DDThh:mm:ss format. |  |
-**file_format** | Option<[**ExportFileFormats**](.md)> | Format of the exported file |  |
-**compression_format** | Option<[**CompressionFormat**](.md)> | FileResponse compression format. None or Zip. |  |
+**file_format** | Option<[**ExportFileFormats**](ExportFileFormats.md)> | Format of the exported file |  |
+**compression_format** | Option<[**CompressionFormat**](CompressionFormat.md)> | FileResponse compression format. None or Zip. |  |
 **file_name** | Option<**String**> | Name of your file including extension. |  |
 
 ### Return type
@@ -98,10 +98,10 @@ Returns a log of delivery events filtered by specified parameters. Required Acce
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
 **name** | **String** | Name of selected channel. | [required] |
-**event_types** | Option<[**Vec<models::EventType>**](models::EventType.md)> | Types of Events to return |  |
+**event_types** | Option<[**Vec<models::EventType>**](Models__EventType.md)> | Types of Events to return |  |
 **from** | Option<**String**> | Starting date for search in YYYY-MM-DDThh:mm:ss format. |  |
 **to** | Option<**String**> | Ending date for search in YYYY-MM-DDThh:mm:ss format. |  |
-**order_by** | Option<[**EventsOrderBy**](.md)> |  |  |
+**order_by** | Option<[**EventsOrderBy**](EventsOrderBy.md)> |  |  |
 **limit** | Option<**i32**> | How many items to load. Maximum for this request is 1000 items |  |
 **offset** | Option<**i32**> | How many items should be returned ahead. |  |
 
@@ -193,11 +193,11 @@ Export delivery events log information to the specified file format. Required Ac
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**event_types** | Option<[**Vec<models::EventType>**](models::EventType.md)> | Types of Events to return |  |
+**event_types** | Option<[**Vec<models::EventType>**](Models__EventType.md)> | Types of Events to return |  |
 **from** | Option<**String**> | Starting date for search in YYYY-MM-DDThh:mm:ss format. |  |
 **to** | Option<**String**> | Ending date for search in YYYY-MM-DDThh:mm:ss format. |  |
-**file_format** | Option<[**ExportFileFormats**](.md)> | Format of the exported file |  |
-**compression_format** | Option<[**CompressionFormat**](.md)> | FileResponse compression format. None or Zip. |  |
+**file_format** | Option<[**ExportFileFormats**](ExportFileFormats.md)> | Format of the exported file |  |
+**compression_format** | Option<[**CompressionFormat**](CompressionFormat.md)> | FileResponse compression format. None or Zip. |  |
 **file_name** | Option<**String**> | Name of your file including extension. |  |
 
 ### Return type
@@ -228,10 +228,10 @@ Returns a log of delivery events filtered by specified parameters. Required Acce
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**event_types** | Option<[**Vec<models::EventType>**](models::EventType.md)> | Types of Events to return |  |
+**event_types** | Option<[**Vec<models::EventType>**](Models__EventType.md)> | Types of Events to return |  |
 **from** | Option<**String**> | Starting date for search in YYYY-MM-DDThh:mm:ss format. |  |
 **to** | Option<**String**> | Ending date for search in YYYY-MM-DDThh:mm:ss format. |  |
-**order_by** | Option<[**EventsOrderBy**](.md)> |  |  |
+**order_by** | Option<[**EventsOrderBy**](EventsOrderBy.md)> |  |  |
 **limit** | Option<**i32**> | How many items to load. Maximum for this request is 1000 items |  |
 **offset** | Option<**i32**> | How many items should be returned ahead. |  |
 

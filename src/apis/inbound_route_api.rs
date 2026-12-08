@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`inboundroute_by_id_delete`]
@@ -61,9 +61,9 @@ pub enum InboundroutePostError {
 /// Deletes the Inbound Route. Required Access Level: ModifySettings
 pub async fn inboundroute_by_id_delete(configuration: &configuration::Configuration, id: &str) -> Result<(), Error<InboundrouteByIdDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/inboundroute/{id}", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/inboundroute/{id}", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -95,9 +95,9 @@ pub async fn inboundroute_by_id_delete(configuration: &configuration::Configurat
 /// Load an Inbound Route. Required Access Level: ViewSettings
 pub async fn inboundroute_by_id_get(configuration: &configuration::Configuration, id: &str) -> Result<models::InboundRoute, Error<InboundrouteByIdGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
+    let p_path_id = id;
 
-    let uri_str = format!("{}/inboundroute/{id}", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/inboundroute/{id}", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -116,10 +116,20 @@ pub async fn inboundroute_by_id_get(configuration: &configuration::Configuration
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::InboundRoute`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::InboundRoute`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<InboundrouteByIdGetError> = serde_json::from_str(&content).ok();
@@ -130,10 +140,10 @@ pub async fn inboundroute_by_id_get(configuration: &configuration::Configuration
 /// Update the Inbound Route. Required Access Level: ModifySettings
 pub async fn inboundroute_by_id_put(configuration: &configuration::Configuration, id: &str, inbound_payload: models::InboundPayload) -> Result<models::InboundRoute, Error<InboundrouteByIdPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_id = id;
-    let p_inbound_payload = inbound_payload;
+    let p_path_id = id;
+    let p_body_inbound_payload = inbound_payload;
 
-    let uri_str = format!("{}/inboundroute/{id}", configuration.base_path, id=crate::apis::urlencode(p_id));
+    let uri_str = format!("{}/inboundroute/{id}", configuration.base_path, id=crate::apis::urlencode(p_path_id));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -147,16 +157,26 @@ pub async fn inboundroute_by_id_put(configuration: &configuration::Configuration
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_inbound_payload);
+    req_builder = req_builder.json(&p_body_inbound_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::InboundRoute`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::InboundRoute`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<InboundrouteByIdPutError> = serde_json::from_str(&content).ok();
@@ -186,10 +206,20 @@ pub async fn inboundroute_get(configuration: &configuration::Configuration, ) ->
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::InboundRoute&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::InboundRoute&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<InboundrouteGetError> = serde_json::from_str(&content).ok();
@@ -200,7 +230,7 @@ pub async fn inboundroute_get(configuration: &configuration::Configuration, ) ->
 /// Required Access Level: ViewSettings
 pub async fn inboundroute_order_put(configuration: &configuration::Configuration, sort_order_item: Vec<models::SortOrderItem>) -> Result<Vec<models::InboundRoute>, Error<InboundrouteOrderPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_sort_order_item = sort_order_item;
+    let p_body_sort_order_item = sort_order_item;
 
     let uri_str = format!("{}/inboundroute/order", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
@@ -216,16 +246,26 @@ pub async fn inboundroute_order_put(configuration: &configuration::Configuration
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_sort_order_item);
+    req_builder = req_builder.json(&p_body_sort_order_item);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::InboundRoute&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::InboundRoute&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<InboundrouteOrderPutError> = serde_json::from_str(&content).ok();
@@ -236,7 +276,7 @@ pub async fn inboundroute_order_put(configuration: &configuration::Configuration
 /// Create new Inbound Route. Required Access Level: ModifySettings
 pub async fn inboundroute_post(configuration: &configuration::Configuration, inbound_payload: models::InboundPayload) -> Result<models::InboundRoute, Error<InboundroutePostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_inbound_payload = inbound_payload;
+    let p_body_inbound_payload = inbound_payload;
 
     let uri_str = format!("{}/inboundroute", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -252,16 +292,26 @@ pub async fn inboundroute_post(configuration: &configuration::Configuration, inb
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_inbound_payload);
+    req_builder = req_builder.json(&p_body_inbound_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::InboundRoute`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::InboundRoute`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<InboundroutePostError> = serde_json::from_str(&content).ok();

@@ -10,9 +10,9 @@
 
 
 use reqwest;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::Error as _};
 use crate::{apis::ResponseContent, models};
-use super::{Error, configuration};
+use super::{Error, configuration, ContentType};
 
 
 /// struct for typed errors of method [`domains_by_domain_delete`]
@@ -75,9 +75,9 @@ pub enum DomainsPostError {
 /// Deletes configured domain from Account. Required Access Level: ModifySettings
 pub async fn domains_by_domain_delete(configuration: &configuration::Configuration, domain: &str) -> Result<(), Error<DomainsByDomainDeleteError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_domain = domain;
+    let p_path_domain = domain;
 
-    let uri_str = format!("{}/domains/{domain}", configuration.base_path, domain=crate::apis::urlencode(p_domain));
+    let uri_str = format!("{}/domains/{domain}", configuration.base_path, domain=crate::apis::urlencode(p_path_domain));
     let mut req_builder = configuration.client.request(reqwest::Method::DELETE, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -109,9 +109,9 @@ pub async fn domains_by_domain_delete(configuration: &configuration::Configurati
 /// Retrieve a domain configured for this Account. Required Access Level: ViewSettings
 pub async fn domains_by_domain_get(configuration: &configuration::Configuration, domain: &str) -> Result<models::DomainData, Error<DomainsByDomainGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_domain = domain;
+    let p_path_domain = domain;
 
-    let uri_str = format!("{}/domains/{domain}", configuration.base_path, domain=crate::apis::urlencode(p_domain));
+    let uri_str = format!("{}/domains/{domain}", configuration.base_path, domain=crate::apis::urlencode(p_path_domain));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -130,10 +130,20 @@ pub async fn domains_by_domain_get(configuration: &configuration::Configuration,
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::DomainData`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::DomainData`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsByDomainGetError> = serde_json::from_str(&content).ok();
@@ -144,10 +154,10 @@ pub async fn domains_by_domain_get(configuration: &configuration::Configuration,
 /// Updates the specified domain. Required Access Level: ModifySettings
 pub async fn domains_by_domain_put(configuration: &configuration::Configuration, domain: &str, domain_update_payload: models::DomainUpdatePayload) -> Result<models::DomainDetail, Error<DomainsByDomainPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_domain = domain;
-    let p_domain_update_payload = domain_update_payload;
+    let p_path_domain = domain;
+    let p_body_domain_update_payload = domain_update_payload;
 
-    let uri_str = format!("{}/domains/{domain}", configuration.base_path, domain=crate::apis::urlencode(p_domain));
+    let uri_str = format!("{}/domains/{domain}", configuration.base_path, domain=crate::apis::urlencode(p_path_domain));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -161,16 +171,26 @@ pub async fn domains_by_domain_put(configuration: &configuration::Configuration,
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_domain_update_payload);
+    req_builder = req_builder.json(&p_body_domain_update_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::DomainDetail`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::DomainDetail`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsByDomainPutError> = serde_json::from_str(&content).ok();
@@ -181,9 +201,9 @@ pub async fn domains_by_domain_put(configuration: &configuration::Configuration,
 /// Checking if domain is from free provider, or restricted. Required Access Level: ViewSettings
 pub async fn domains_by_domain_restricted_get(configuration: &configuration::Configuration, domain: &str) -> Result<bool, Error<DomainsByDomainRestrictedGetError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_domain = domain;
+    let p_path_domain = domain;
 
-    let uri_str = format!("{}/domains/{domain}/restricted", configuration.base_path, domain=crate::apis::urlencode(p_domain));
+    let uri_str = format!("{}/domains/{domain}/restricted", configuration.base_path, domain=crate::apis::urlencode(p_path_domain));
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -202,10 +222,20 @@ pub async fn domains_by_domain_restricted_get(configuration: &configuration::Con
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `bool`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `bool`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsByDomainRestrictedGetError> = serde_json::from_str(&content).ok();
@@ -216,10 +246,10 @@ pub async fn domains_by_domain_restricted_get(configuration: &configuration::Con
 /// Verifies that required DNS records exist for specified domain. Required Access Level: ModifySettings
 pub async fn domains_by_domain_verification_put(configuration: &configuration::Configuration, domain: &str, body: &str) -> Result<models::DomainData, Error<DomainsByDomainVerificationPutError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_domain = domain;
-    let p_body = body;
+    let p_path_domain = domain;
+    let p_body_body = body;
 
-    let uri_str = format!("{}/domains/{domain}/verification", configuration.base_path, domain=crate::apis::urlencode(p_domain));
+    let uri_str = format!("{}/domains/{domain}/verification", configuration.base_path, domain=crate::apis::urlencode(p_path_domain));
     let mut req_builder = configuration.client.request(reqwest::Method::PUT, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -233,16 +263,26 @@ pub async fn domains_by_domain_verification_put(configuration: &configuration::C
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_body);
+    req_builder = req_builder.json(&p_body_body);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::DomainData`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::DomainData`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsByDomainVerificationPutError> = serde_json::from_str(&content).ok();
@@ -253,9 +293,9 @@ pub async fn domains_by_domain_verification_put(configuration: &configuration::C
 /// Sets a verified email address as default sender. Required Access Level: ModifySettings
 pub async fn domains_by_email_default_patch(configuration: &configuration::Configuration, email: &str) -> Result<models::DomainDetail, Error<DomainsByEmailDefaultPatchError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_email = email;
+    let p_path_email = email;
 
-    let uri_str = format!("{}/domains/{email}/default", configuration.base_path, email=crate::apis::urlencode(p_email));
+    let uri_str = format!("{}/domains/{email}/default", configuration.base_path, email=crate::apis::urlencode(p_path_email));
     let mut req_builder = configuration.client.request(reqwest::Method::PATCH, &uri_str);
 
     if let Some(ref user_agent) = configuration.user_agent {
@@ -274,10 +314,20 @@ pub async fn domains_by_email_default_patch(configuration: &configuration::Confi
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::DomainDetail`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::DomainDetail`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsByEmailDefaultPatchError> = serde_json::from_str(&content).ok();
@@ -307,10 +357,20 @@ pub async fn domains_get(configuration: &configuration::Configuration, ) -> Resu
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `Vec&lt;models::DomainDetail&gt;`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `Vec&lt;models::DomainDetail&gt;`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsGetError> = serde_json::from_str(&content).ok();
@@ -321,7 +381,7 @@ pub async fn domains_get(configuration: &configuration::Configuration, ) -> Resu
 /// Add new domain to Account. Required Access Level: ModifySettings
 pub async fn domains_post(configuration: &configuration::Configuration, domain_payload: models::DomainPayload) -> Result<models::DomainDetail, Error<DomainsPostError>> {
     // add a prefix to parameters to efficiently prevent name collisions
-    let p_domain_payload = domain_payload;
+    let p_body_domain_payload = domain_payload;
 
     let uri_str = format!("{}/domains", configuration.base_path);
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
@@ -337,16 +397,26 @@ pub async fn domains_post(configuration: &configuration::Configuration, domain_p
         };
         req_builder = req_builder.header("X-ElasticEmail-ApiKey", value);
     };
-    req_builder = req_builder.json(&p_domain_payload);
+    req_builder = req_builder.json(&p_body_domain_payload);
 
     let req = req_builder.build()?;
     let resp = configuration.client.execute(req).await?;
 
     let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("application/octet-stream");
+    let content_type = super::ContentType::from(content_type);
 
     if !status.is_client_error() && !status.is_server_error() {
         let content = resp.text().await?;
-        serde_json::from_str(&content).map_err(Error::from)
+        match content_type {
+            ContentType::Json => serde_json::from_str(&content).map_err(Error::from),
+            ContentType::Text => return Err(Error::from(serde_json::Error::custom("Received `text/plain` content type response that cannot be converted to `models::DomainDetail`"))),
+            ContentType::Unsupported(unknown_type) => return Err(Error::from(serde_json::Error::custom(format!("Received `{unknown_type}` content type response that cannot be converted to `models::DomainDetail`")))),
+        }
     } else {
         let content = resp.text().await?;
         let entity: Option<DomainsPostError> = serde_json::from_str(&content).ok();
