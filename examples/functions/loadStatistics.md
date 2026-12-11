@@ -18,7 +18,7 @@ cargo add ElasticEmail
 cargo add tokio --features macros,rt-multi-thread
 ```
 
-Set your API key in the `ELASTICEMAIL_API_KEY` environment variable. Create the key in your [API settings](https://help.elasticemail.com/en/articles/4799160-api-settings) with the access level above.
+Set your API key in the `ELASTICEMAIL_API_KEY` environment variable. Create the key in your [API settings](https://docs.elasticemail.com/docs/create-api-key) with the access level above.
 
 ```bash
 export ELASTICEMAIL_API_KEY=your-api-key
@@ -55,15 +55,23 @@ let config = Configuration {
 Pick the date range, in `YYYY-MM-DDThh:mm:ss` format. The start date is required; the end date is optional.
 
 ```rust
-let from = "2026-01-01T00:00:00".to_string();
-let to = Some("2026-01-31T00:00:00".to_string());
+let from = "2026-11-01T00:00:00".to_string();
+let to = Some("2026-11-30T00:00:00".to_string()); // optional, None counts up to now
 ```
 
-Call `statistics_api::statistics_get` to load the statistics. Pass `None` as `to` to count everything since `from`.
+Call `statistics_api::statistics_get` to load the statistics and print the totals. Pass `None` as `to` to count everything since `from`.
 
 ```rust
 match statistics_api::statistics_get(&config, from, to).await {
-    Ok(response) => println!("{response:#?}"),
+    Ok(stats) => {
+        println!("Statistics from 2026-11-01 to 2026-11-30");
+        println!("Recipients: {}", stats.recipients.unwrap_or_default());
+        println!("Delivered: {}", stats.delivered.unwrap_or_default());
+        println!("Opened: {}", stats.opened.unwrap_or_default());
+        println!("Clicked: {}", stats.clicked.unwrap_or_default());
+        println!("Bounced: {}", stats.bounced.unwrap_or_default());
+        println!("Unsubscribed: {}", stats.unsubscribed.unwrap_or_default());
+    }
     Err(Error::ResponseError(e)) => {
         eprintln!("Elastic Email API error {}: {}", e.status, e.content)
     }
@@ -76,7 +84,7 @@ match statistics_api::statistics_get(&config, from, to).await {
 ```rust
 //! Load Statistics
 //!
-//! Loads account-wide email statistics for a date range.
+//! Loads account-wide email statistics for November 2026.
 //!
 //! Required Access Level: ViewReports
 //!
@@ -104,11 +112,19 @@ async fn main() {
         ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
     };
 
-    let from = "2026-01-01T00:00:00".to_string();
-    let to = Some("2026-01-31T00:00:00".to_string());
+    let from = "2026-11-01T00:00:00".to_string();
+    let to = Some("2026-11-30T00:00:00".to_string()); // optional, None counts up to now
 
     match statistics_api::statistics_get(&config, from, to).await {
-        Ok(response) => println!("{response:#?}"),
+        Ok(stats) => {
+            println!("Statistics from 2026-11-01 to 2026-11-30");
+            println!("Recipients: {}", stats.recipients.unwrap_or_default());
+            println!("Delivered: {}", stats.delivered.unwrap_or_default());
+            println!("Opened: {}", stats.opened.unwrap_or_default());
+            println!("Clicked: {}", stats.clicked.unwrap_or_default());
+            println!("Bounced: {}", stats.bounced.unwrap_or_default());
+            println!("Unsubscribed: {}", stats.unsubscribed.unwrap_or_default());
+        }
         Err(Error::ResponseError(e)) => {
             eprintln!("Elastic Email API error {}: {}", e.status, e.content)
         }

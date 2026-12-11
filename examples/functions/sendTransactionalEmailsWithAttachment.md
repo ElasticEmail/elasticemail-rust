@@ -19,7 +19,7 @@ cargo add tokio --features macros,rt-multi-thread
 cargo add uuid --features v4
 ```
 
-Set your API key in the `ELASTICEMAIL_API_KEY` environment variable. Create the key in your [API settings](https://help.elasticemail.com/en/articles/4799160-api-settings) with the access level above.
+Set your API key in the `ELASTICEMAIL_API_KEY` environment variable. Create the key in your [API settings](https://docs.elasticemail.com/docs/create-api-key) with the access level above.
 
 ```bash
 export ELASTICEMAIL_API_KEY=your-api-key
