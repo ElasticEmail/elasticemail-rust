@@ -7,8 +7,8 @@ Cargo only finds examples on its own in `examples/*.rs`, so each file in `functi
 ## Requirements
 
 - Rust 1.75 or later (https://rustup.rs)
-- An Elastic Email API key with the access level the example needs (listed at the top of each file). Create one in your [API settings](https://help.elasticemail.com/en/articles/4799160-api-settings).
-- For the send examples, a sender address on a domain you've verified. See [How to verify your domain](https://help.elasticemail.com/en/articles/4934400-how-to-verify-your-domain).
+- An Elastic Email API key with the access level the example needs (listed at the top of each file). Create one in your [API settings](https://docs.elasticemail.com/docs/create-api-key).
+- For the send examples, a sender address on a domain you've verified. See [How to verify your domain](https://docs.elasticemail.com/docs/verify-domain).
 
 ## Run an example from this repository
 

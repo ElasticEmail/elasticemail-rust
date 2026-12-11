@@ -65,12 +65,13 @@ async fn main() {
     )
     .await
     {
-        Ok(result) => println!(
-            "Sent. TransactionID: {}, MessageID: {}, Idempotency-Key: {}",
-            result.transaction_id.unwrap_or_default(),
-            result.message_id.unwrap_or_default(),
-            idempotency_key
-        ),
+        Ok(result) => {
+            println!(
+                "Email sent. TransactionID: {}",
+                result.transaction_id.unwrap_or_default()
+            );
+            println!("Idempotency-Key: {idempotency_key}");
+        }
         Err(Error::ResponseError(e)) => {
             eprintln!("Elastic Email API error {}: {}", e.status, e.content)
         }
