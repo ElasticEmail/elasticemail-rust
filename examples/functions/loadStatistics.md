@@ -35,7 +35,7 @@ use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{statistics_api, Error};
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -48,7 +48,7 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
@@ -59,22 +59,26 @@ let from = "2026-11-01T00:00:00".to_string();
 let to = Some("2026-11-30T00:00:00".to_string()); // optional, None counts up to now
 ```
 
-Call `statistics_api::statistics_get` to load the statistics and print the totals. Pass `None` as `to` to count everything since `from`.
+Call `statistics_api::statistics_get` to load the statistics and print the totals from the response's `data`. Pass `None` as `to` to count everything since `from`.
 
 ```rust
 match statistics_api::statistics_get(&config, from, to).await {
-    Ok(stats) => {
+    Ok(response) => {
+        let stats = response.data;
         println!("Statistics from 2026-11-01 to 2026-11-30");
-        println!("Recipients: {}", stats.recipients.unwrap_or_default());
-        println!("Delivered: {}", stats.delivered.unwrap_or_default());
-        println!("Opened: {}", stats.opened.unwrap_or_default());
-        println!("Clicked: {}", stats.clicked.unwrap_or_default());
-        println!("Bounced: {}", stats.bounced.unwrap_or_default());
-        println!("Unsubscribed: {}", stats.unsubscribed.unwrap_or_default());
+        println!("Recipients: {}", stats.recipients);
+        println!("Delivered: {}", stats.delivered);
+        println!("Opened: {}", stats.opened);
+        println!("Clicked: {}", stats.clicked);
+        println!("Bounced: {}", stats.bounced);
+        println!("Unsubscribed: {}", stats.unsubscribed);
     }
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(statistics_api::StatisticsGetError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -109,25 +113,29 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let from = "2026-11-01T00:00:00".to_string();
     let to = Some("2026-11-30T00:00:00".to_string()); // optional, None counts up to now
 
     match statistics_api::statistics_get(&config, from, to).await {
-        Ok(stats) => {
+        Ok(response) => {
+            let stats = response.data;
             println!("Statistics from 2026-11-01 to 2026-11-30");
-            println!("Recipients: {}", stats.recipients.unwrap_or_default());
-            println!("Delivered: {}", stats.delivered.unwrap_or_default());
-            println!("Opened: {}", stats.opened.unwrap_or_default());
-            println!("Clicked: {}", stats.clicked.unwrap_or_default());
-            println!("Bounced: {}", stats.bounced.unwrap_or_default());
-            println!("Unsubscribed: {}", stats.unsubscribed.unwrap_or_default());
+            println!("Recipients: {}", stats.recipients);
+            println!("Delivered: {}", stats.delivered);
+            println!("Opened: {}", stats.opened);
+            println!("Clicked: {}", stats.clicked);
+            println!("Bounced: {}", stats.bounced);
+            println!("Unsubscribed: {}", stats.unsubscribed);
         }
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(statistics_api::StatisticsGetError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

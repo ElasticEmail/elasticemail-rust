@@ -12,7 +12,7 @@
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::{ContactPayload, ContactStatus};
+use ElasticEmail::models::{ContactStatus, ContactToAdd, ContactsToAdd};
 
 #[tokio::main]
 async fn main() {
@@ -26,23 +26,29 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let contacts = vec![ContactPayload {
+    let contacts = vec![ContactToAdd {
         status: Some(ContactStatus::Active),
         first_name: Some("John".to_string()),
         last_name: Some("Smith".to_string()),
-        ..ContactPayload::new("johnsmith@domain.com".to_string())
+        ..ContactToAdd::new("johnsmith@domain.com".to_string())
     }];
 
-    let list_names = Some(vec!["New list".to_string()]);
+    let payload = ContactsToAdd {
+        list_names: Some(vec!["New list".to_string()]),
+        ..ContactsToAdd::new(contacts)
+    };
 
-    match contacts_api::contacts_post(&config, contacts, list_names).await {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+    match contacts_api::contacts_post(&config, payload).await {
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

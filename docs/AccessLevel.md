@@ -4,7 +4,6 @@
 
 | Name | Value |
 |---- | -----|
-| None | None |
 | ViewAccount | ViewAccount |
 | ViewContacts | ViewContacts |
 | ViewForms | ViewForms |

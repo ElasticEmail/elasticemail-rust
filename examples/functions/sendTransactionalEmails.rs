@@ -14,7 +14,7 @@
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{emails_api, Error};
 use ElasticEmail::models::{
-    BodyContentType, BodyPart, EmailContent, EmailTransactionalMessageData, TransactionalRecipient,
+    EmailBodyPart, EmailBodyType, EmailContent, TransactionalEmail, TransactionalEmailRecipients,
 };
 
 #[tokio::main]
@@ -29,52 +29,47 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     // README:BEGIN quickstart
     let content = EmailContent {
+        from: Some("myemail@domain.com".to_string()),
         subject: Some("Example transactional email".to_string()),
         reply_to: Some("myemail@domain.com".to_string()),
         body: Some(vec![
-            BodyPart {
+            EmailBodyPart {
                 content: Some("<strong>Mail content.</strong>".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::Html)
+                ..EmailBodyPart::new(EmailBodyType::Html)
             },
-            BodyPart {
+            EmailBodyPart {
                 content: Some("Mail content.".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::PlainText)
+                ..EmailBodyPart::new(EmailBodyType::PlainText)
             },
         ]),
-        ..EmailContent::new("myemail@domain.com".to_string())
+        ..EmailContent::new()
     };
 
-    let message = EmailTransactionalMessageData::new(
-        TransactionalRecipient::new(vec!["johnsmith@domain.com".to_string()]),
+    let message = TransactionalEmail::new(
+        TransactionalEmailRecipients::new(vec!["johnsmith@domain.com".to_string()]),
         content,
     );
 
     let idempotency_key = uuid::Uuid::new_v4().to_string();
 
-    match emails_api::emails_transactional_post_with_idempotency_key(
-        &config,
-        message,
-        Some(&idempotency_key),
-    )
-    .await
-    {
+    match emails_api::emails_transactional_post_with_idempotency_key_and_x_elastic_email_impersonate_as(&config, message, Some(&idempotency_key), None).await {
         Ok(result) => {
-            println!(
-                "Email sent. TransactionID: {}",
-                result.transaction_id.unwrap_or_default()
-            );
+            println!("Email sent. TransactionID: {}", result.data.transaction_id);
             println!("Idempotency-Key: {idempotency_key}");
         }
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(emails_api::EmailsTransactionalPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
     // README:END quickstart

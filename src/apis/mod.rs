@@ -111,15 +111,13 @@ impl From<&str> for ContentType {
     }
 }
 
-pub mod account_api;
-pub mod accounts_api;
 pub mod campaigns_api;
 pub mod contacts_api;
 pub mod domains_api;
 pub mod emails_api;
 pub mod events_api;
 pub mod files_api;
-pub mod inbound_route_api;
+pub mod inbound_routes_api;
 pub mod lists_api;
 pub mod security_api;
 pub mod segments_api;
@@ -128,6 +126,6 @@ pub mod sub_accounts_api;
 pub mod suppressions_api;
 pub mod templates_api;
 pub mod verifications_api;
-pub mod webhook_api;
+pub mod webhooks_api;
 
 pub mod configuration;

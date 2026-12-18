@@ -1,8 +1,8 @@
 [package]
 name = "ElasticEmail"
-version = "4.5.2"
+version = "5.0.0"
 authors = ["Elastic Email <support@elasticemail.com>"]
-description = "Official Rust SDK for the Elastic Email REST API v4"
+description = "Official Rust SDK for the Elastic Email REST API v5"
 license = "MIT"
 edition = "2021"
 repository = "https://github.com/ElasticEmail/elasticemail-rust"
@@ -22,6 +22,7 @@ serde_with = { version = "^3.8", default-features = false, features = ["base64",
 serde_json = "^1.0"
 serde_repr = "^0.1"
 url = "^2.5"
+uuid = { version = "^1.8", features = ["serde", "v4"] }
 tokio = { version = "^1.46.0", features = ["fs"] }
 tokio-util = { version = "^0.7", features = ["codec"] }
 reqwest = { version = "^0.13", default-features = false, features = ["json", "multipart", "stream", "query", "form"] }

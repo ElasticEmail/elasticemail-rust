@@ -12,7 +12,6 @@
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::{CompressionFormat, ExportFileFormats};
 
 #[tokio::main]
 async fn main() {
@@ -26,23 +25,24 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    match contacts_api::contacts_export_post(
+    match contacts_api::contacts_export_all_post(
         &config,
-        Some(ExportFileFormats::Csv),
-        None,
-        None,
-        Some(CompressionFormat::None),
+        Some("Csv"),
+        Some("None"),
         Some("exported.csv"),
     )
     .await
     {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsExportAllPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

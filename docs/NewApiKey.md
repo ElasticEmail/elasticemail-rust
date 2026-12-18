@@ -4,13 +4,8 @@
 
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**token** | Option<**String**> | Unique token to be used in the system | [optional]
-**access_level** | Option<[**Vec<models::AccessLevel>**](AccessLevel.md)> | Access level or permission to be assigned to this ApiKey. | [optional]
-**name** | Option<**String**> | Name of the ApiKey. | [optional]
-**date_created** | Option<**String**> | Date this ApiKey was created. | [optional]
-**last_use** | Option<**String**> | Date this ApiKey was last used. | [optional]
-**expires** | Option<**String**> | Date this ApiKey expires. | [optional]
-**restrict_access_to_ip_range** | Option<**Vec<String>**> | Which IPs can use this ApiKey | [optional]
+**token** | **String** | The key's secret, sent in the X-Auth-Token header to authenticate. Returned only in this response and never again: store it now. If it is lost, delete the key and create a new one. | 
+**api_key** | [**models::ApiKeyDetails**](ApiKeyDetails.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

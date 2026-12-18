@@ -2,10 +2,6 @@
 //!
 //! Uploads contacts from a local CSV file (files/contacts.csv) to a list.
 //!
-//! The generated `contacts_api::contacts_import_post` ignores its `file` argument
-//! (multipart upload isn't generated yet), so this example sends the multipart
-//! request with reqwest, reusing the SDK's client, base path and API key.
-//!
 //! Required Access Level: ModifyContacts
 //!
 //! Set ELASTICEMAIL_API_KEY, then run:
@@ -16,9 +12,8 @@
 
 use std::path::Path;
 
-use reqwest::multipart::{Form, Part};
-
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
+use ElasticEmail::apis::{contacts_api, Error};
 
 #[tokio::main]
 async fn main() {
@@ -32,50 +27,21 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/functions/files/contacts.csv");
-    let csv = match std::fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(e) => {
-            eprintln!("Can't read {}: {e}", path.display());
-            std::process::exit(1);
-        }
-    };
 
-    let form = Form::new().part(
-        "file",
-        Part::bytes(csv)
-            .file_name("contacts.csv")
-            .mime_str("text/csv")
-            .expect("valid MIME type"),
-    );
-
-    let api_key = config
-        .api_key
-        .as_ref()
-        .map(|k| k.key.clone())
-        .unwrap_or_default();
-
-    let response = config
-        .client
-        .post(format!("{}/contacts/import", config.base_path))
-        .header("X-ElasticEmail-ApiKey", api_key)
-        .query(&[("listName", "example list"), ("encodingName", "utf-8")])
-        .multipart(form)
-        .send()
-        .await;
-
-    match response {
-        Ok(r) if r.status().is_success() => println!("Contacts uploaded."),
-        Ok(r) => {
-            let status = r.status().as_u16();
-            eprintln!(
-                "Elastic Email API error {status}: {}",
-                r.text().await.unwrap_or_default()
-            )
-        }
+    match contacts_api::contacts_import_post(&config, path, Some("example list"), Some("utf-8"))
+        .await
+    {
+        Ok(_) => println!("Contacts uploaded."),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsImportPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

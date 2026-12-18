@@ -12,7 +12,7 @@
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::EmailsPayload;
+use ElasticEmail::models::ContactSelectionByEmails;
 
 #[tokio::main]
 async fn main() {
@@ -26,19 +26,19 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let payload = EmailsPayload {
-        emails: Some(vec!["johnsmith@domain.com".to_string()]),
-        ..EmailsPayload::new()
-    };
+    let payload = ContactSelectionByEmails::new(vec!["johnsmith@domain.com".to_string()]);
 
     match contacts_api::contacts_delete_post(&config, payload).await {
-        Ok(()) => println!("Contacts deleted."),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(_) => println!("Contacts deleted."),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsDeletePostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

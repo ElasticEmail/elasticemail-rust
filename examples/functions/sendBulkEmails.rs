@@ -11,12 +11,10 @@
 // Example names match the other SDKs (camelCase), so allow the crate name.
 #![allow(non_snake_case)]
 
-use std::collections::HashMap;
-
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{emails_api, Error};
 use ElasticEmail::models::{
-    BodyContentType, BodyPart, EmailContent, EmailMessageData, EmailRecipient,
+    BulkEmail, BulkEmailRecipient, EmailBodyPart, EmailBodyType, EmailContent, EmailMergeField,
 };
 
 #[tokio::main]
@@ -31,48 +29,60 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let recipients = vec![EmailRecipient {
-        fields: Some(HashMap::from([("name".to_string(), "John".to_string())])),
-        ..EmailRecipient::new("johnsmith@domain.com".to_string())
+    let recipients = vec![BulkEmailRecipient {
+        fields: Some(vec![EmailMergeField {
+            value: Some("John".to_string()),
+            ..EmailMergeField::new("name".to_string())
+        }]),
+        ..BulkEmailRecipient::new("johnsmith@domain.com".to_string())
     }];
 
     let content = EmailContent {
+        from: Some("myemail@domain.com".to_string()),
         subject: Some("Example email".to_string()),
         reply_to: Some("myemail@domain.com".to_string()),
         body: Some(vec![
-            BodyPart {
+            EmailBodyPart {
                 content: Some("<strong>Hi {name}!</strong>".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::Html)
+                ..EmailBodyPart::new(EmailBodyType::Html)
             },
-            BodyPart {
+            EmailBodyPart {
                 content: Some("Hi {name}!".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::PlainText)
+                ..EmailBodyPart::new(EmailBodyType::PlainText)
             },
         ]),
-        ..EmailContent::new("myemail@domain.com".to_string())
+        ..EmailContent::new()
     };
 
-    let message = EmailMessageData::new(recipients, content);
+    let message = BulkEmail::new(recipients, content);
 
     let idempotency_key = uuid::Uuid::new_v4().to_string();
 
-    match emails_api::emails_post_with_idempotency_key(&config, message, Some(&idempotency_key))
-        .await
+    match emails_api::emails_post_with_idempotency_key_and_x_elastic_email_impersonate_as(
+        &config,
+        message,
+        Some(&idempotency_key),
+        None,
+    )
+    .await
     {
         Ok(result) => println!(
             "Sent. TransactionID: {}, MessageID: {}, Idempotency-Key: {}",
-            result.transaction_id.unwrap_or_default(),
-            result.message_id.unwrap_or_default(),
+            result.data.transaction_id,
+            result.data.message_id.unwrap_or_default(),
             idempotency_key
         ),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(emails_api::EmailsPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

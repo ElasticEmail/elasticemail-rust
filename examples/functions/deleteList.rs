@@ -25,16 +25,19 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let name = "Best contacts";
 
-    match lists_api::lists_by_name_delete(&config, name).await {
-        Ok(()) => println!("List deleted."),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+    match lists_api::lists_by_listname_delete(&config, name).await {
+        Ok(_) => println!("List deleted."),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(lists_api::ListsByListnameDeleteError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }
