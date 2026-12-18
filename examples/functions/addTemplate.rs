@@ -12,7 +12,7 @@
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{templates_api, Error};
-use ElasticEmail::models::{BodyContentType, BodyPart, TemplatePayload, TemplateScope};
+use ElasticEmail::models::{TemplateBodyPart, TemplateBodyType, TemplateScope, TemplateToSave};
 
 #[tokio::main]
 async fn main() {
@@ -26,32 +26,34 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let template = TemplatePayload {
+    let template = TemplateToSave {
         subject: Some("Default subject".to_string()),
         body: Some(vec![
-            BodyPart {
+            TemplateBodyPart {
                 content: Some("<p>My template</p>".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::Html)
+                ..TemplateBodyPart::new(TemplateBodyType::Html)
             },
-            BodyPart {
+            TemplateBodyPart {
                 content: Some("My template".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::PlainText)
+                ..TemplateBodyPart::new(TemplateBodyType::PlainText)
             },
         ]),
-        template_scope: Some(TemplateScope::Personal),
-        ..TemplatePayload::new("My new template".to_string())
+        ..TemplateToSave::new("My new template".to_string(), TemplateScope::Personal)
     };
 
     match templates_api::templates_post(&config, template).await {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(templates_api::TemplatesPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

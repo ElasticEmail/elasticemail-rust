@@ -25,16 +25,19 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let name = "My new template";
 
-    match templates_api::templates_by_name_delete(&config, name).await {
-        Ok(()) => println!("Template deleted."),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+    match templates_api::templates_by_templatename_delete(&config, name).await {
+        Ok(_) => println!("Template deleted."),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(templates_api::TemplatesByTemplatenameDeleteError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

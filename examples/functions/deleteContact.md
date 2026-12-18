@@ -35,7 +35,7 @@ use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -48,7 +48,7 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
@@ -62,10 +62,13 @@ Call `contacts_api::contacts_by_email_delete` to delete it:
 
 ```rust
 match contacts_api::contacts_by_email_delete(&config, email).await {
-    Ok(()) => println!("Contact deleted."),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Ok(_) => println!("Contact deleted."),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(contacts_api::ContactsByEmailDeleteError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -100,16 +103,19 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let email = "johnsmith@domain.com";
 
     match contacts_api::contacts_by_email_delete(&config, email).await {
-        Ok(()) => println!("Contact deleted."),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(_) => println!("Contact deleted."),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsByEmailDeleteError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

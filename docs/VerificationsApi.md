@@ -1,39 +1,41 @@
 # \VerificationsApi
 
-All URIs are relative to *https://api.elasticemail.com/v4*
+All URIs are relative to *https://api.elasticemail.com/v5*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**verifications_by_email_delete**](VerificationsApi.md#verifications_by_email_delete) | **DELETE** /verifications/{email} | Delete Email Verification Result
-[**verifications_by_email_get**](VerificationsApi.md#verifications_by_email_get) | **GET** /verifications/{email} | Get Email Verification Result
+[**verifications_by_email_delete**](VerificationsApi.md#verifications_by_email_delete) | **DELETE** /verifications/{email} | Delete Email Verification
+[**verifications_by_email_get**](VerificationsApi.md#verifications_by_email_get) | **GET** /verifications/{email} | Get Email Verification
 [**verifications_by_email_post**](VerificationsApi.md#verifications_by_email_post) | **POST** /verifications/{email} | Verify Email
-[**verifications_files_by_id_delete**](VerificationsApi.md#verifications_files_by_id_delete) | **DELETE** /verifications/files/{id} | Delete File Verification Result
-[**verifications_files_by_id_result_download_get**](VerificationsApi.md#verifications_files_by_id_result_download_get) | **GET** /verifications/files/{id}/result/download | Download File Verification Result
-[**verifications_files_by_id_result_get**](VerificationsApi.md#verifications_files_by_id_result_get) | **GET** /verifications/files/{id}/result | Get Detailed File Verification Result
-[**verifications_files_by_id_verification_post**](VerificationsApi.md#verifications_files_by_id_verification_post) | **POST** /verifications/files/{id}/verification | Start verification
-[**verifications_files_post**](VerificationsApi.md#verifications_files_post) | **POST** /verifications/files | Upload File with Emails
-[**verifications_files_result_get**](VerificationsApi.md#verifications_files_result_get) | **GET** /verifications/files/result | Get Files Verification Results
-[**verifications_get**](VerificationsApi.md#verifications_get) | **GET** /verifications | Get Emails Verification Results
+[**verifications_files_by_id_delete**](VerificationsApi.md#verifications_files_by_id_delete) | **DELETE** /verifications/files/{id} | Delete Verification File
+[**verifications_files_by_id_download_get**](VerificationsApi.md#verifications_files_by_id_download_get) | **GET** /verifications/files/{id}/download | Get Verification File Download
+[**verifications_files_by_id_get**](VerificationsApi.md#verifications_files_by_id_get) | **GET** /verifications/files/{id} | Get Verification File
+[**verifications_files_by_id_results_get**](VerificationsApi.md#verifications_files_by_id_results_get) | **GET** /verifications/files/{id}/results | List Verification File Results
+[**verifications_files_by_id_start_post**](VerificationsApi.md#verifications_files_by_id_start_post) | **POST** /verifications/files/{id}/start | Start Verification File
+[**verifications_files_get**](VerificationsApi.md#verifications_files_get) | **GET** /verifications/files | List Verification Files
+[**verifications_files_post**](VerificationsApi.md#verifications_files_post) | **POST** /verifications/files | Upload Verification File
+[**verifications_get**](VerificationsApi.md#verifications_get) | **GET** /verifications | List Email Verifications
 
 
 
 ## verifications_by_email_delete
 
-> verifications_by_email_delete(email)
-Delete Email Verification Result
+> models::EmailVerificationApi5Envelope verifications_by_email_delete(email, x_elastic_email_impersonate_as)
+Delete Email Verification
 
-Delete a result with given email if exists. Required Access Level: VerifyEmails
+Permanently deletes the recorded result for one email address. Required Access Level: VerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address to verification | [required] |
+**email** | **String** | Email address whose result to delete. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::EmailVerificationApi5Envelope**](EmailVerificationApi5Envelope.md)
 
 ### Authorization
 
@@ -42,28 +44,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## verifications_by_email_get
 
-> models::EmailValidationResult verifications_by_email_get(email)
-Get Email Verification Result
+> models::EmailVerificationApi5Envelope verifications_by_email_get(email, x_elastic_email_impersonate_as)
+Get Email Verification
 
-Returns a result of verified email. Required Access Level: ViewVerifyEmails
+Returns the recorded result for one email address. Required Access Level: ViewVerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address to view verification result of | [required] |
+**email** | **String** | Email address whose result to return. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::EmailValidationResult**](EmailValidationResult.md)
+[**models::EmailVerificationApi5Envelope**](EmailVerificationApi5Envelope.md)
 
 ### Authorization
 
@@ -72,28 +75,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## verifications_by_email_post
 
-> models::EmailValidationResult verifications_by_email_post(email)
+> models::EmailVerificationApi5Envelope verifications_by_email_post(email, x_elastic_email_impersonate_as)
 Verify Email
 
-Verify single email address and returns result of verification. Required Access Level: VerifyEmails
+Verifies one email address immediately and records its result for later retrieval. Required Access Level: VerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address to verify | [required] |
+**email** | **String** | Email address to verify. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::EmailValidationResult**](EmailValidationResult.md)
+[**models::EmailVerificationApi5Envelope**](EmailVerificationApi5Envelope.md)
 
 ### Authorization
 
@@ -102,28 +106,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## verifications_files_by_id_delete
 
-> verifications_files_by_id_delete(id)
-Delete File Verification Result
+> models::VerificationFileApi5Envelope verifications_files_by_id_delete(id, x_elastic_email_impersonate_as)
+Delete Verification File
 
-Delete Verification Results if they exist. Required Access Level: VerifyEmails
+Permanently deletes an uploaded verification file and its results. Required Access Level: VerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | **String** | ID of the exported file | [required] |
+**id** | **String** | Verification file identifier. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::VerificationFileApi5Envelope**](VerificationFileApi5Envelope.md)
 
 ### Authorization
 
@@ -132,28 +137,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## verifications_files_by_id_result_download_get
+## verifications_files_by_id_download_get
 
-> std::path::PathBuf verifications_files_by_id_result_download_get(id)
-Download File Verification Result
+> models::VerificationFileDownloadApi5Envelope verifications_files_by_id_download_get(id, x_elastic_email_impersonate_as)
+Get Verification File Download
 
-Download verification results as a ZIP file. Required Access Level: ViewVerifyEmails
+Returns the direct ZIP download URL for a completed verification file. This preserves the v5 JSON envelope while the result itself stays binary. Required Access Level: ViewVerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | **String** | Verification ID to download | [required] |
+**id** | **String** | Completed verification file identifier. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**std::path::PathBuf**](std::path::PathBuf.md)
+[**models::VerificationFileDownloadApi5Envelope**](VerificationFileDownloadApi5Envelope.md)
 
 ### Authorization
 
@@ -162,30 +168,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/*
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## verifications_files_by_id_result_get
+## verifications_files_by_id_get
 
-> models::VerificationFileResultDetails verifications_files_by_id_result_get(id, limit, offset)
-Get Detailed File Verification Result
+> models::VerificationFileApi5Envelope verifications_files_by_id_get(id, x_elastic_email_impersonate_as)
+Get Verification File
 
-Returns status and results (if verified) of file with given ID. Required Access Level: ViewVerifyEmails
+Returns a verification file's state. While it is processing, follow poll; when complete, follow the results or download step. Required Access Level: ViewVerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | **String** | ID of the Verification to display status of | [required] |
-**limit** | Option<**i32**> | Maximum number of returned email verification results |  |
-**offset** | Option<**i32**> | How many result items should be returned ahead |  |
+**id** | **String** | Verification file identifier. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::VerificationFileResultDetails**](VerificationFileResultDetails.md)
+[**models::VerificationFileApi5Envelope**](VerificationFileApi5Envelope.md)
 
 ### Authorization
 
@@ -194,28 +199,31 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## verifications_files_by_id_verification_post
+## verifications_files_by_id_results_get
 
-> verifications_files_by_id_verification_post(id)
-Start verification
+> models::EmailVerificationListApi5Envelope verifications_files_by_id_results_get(id, limit, offset, x_elastic_email_impersonate_as)
+List Verification File Results
 
-Start a verification of the previously uploaded file with emails. Required Access Level: VerifyEmails
+Returns a page of verified addresses from a completed verification file. When the file is still processing, follow poll on the empty page. Required Access Level: ViewVerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**id** | **String** | File ID to start verification | [required] |
+**id** | **String** | Verification file identifier. | [required] |
+**limit** | Option<**i32**> | Maximum number of result rows to return. |  |[default to 50]
+**offset** | Option<**i32**> | Number of result rows to skip. |  |[default to 0]
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::EmailVerificationListApi5Envelope**](EmailVerificationListApi5Envelope.md)
 
 ### Authorization
 
@@ -224,28 +232,93 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+
+## verifications_files_by_id_start_post
+
+> models::VerificationFileStartApi5Envelope verifications_files_by_id_start_post(id, x_elastic_email_impersonate_as)
+Start Verification File
+
+Starts asynchronous verification of an uploaded file. This consumes verification credits; follow poll until the file completes. Required Access Level: VerifyEmails
+
+### Parameters
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**id** | **String** | Verification file identifier. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
+
+### Return type
+
+[**models::VerificationFileStartApi5Envelope**](VerificationFileStartApi5Envelope.md)
+
+### Authorization
+
+[apikey](../README.md#apikey)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+
+## verifications_files_get
+
+> models::VerificationFileListApi5Envelope verifications_files_get(limit, offset, x_elastic_email_impersonate_as)
+List Verification Files
+
+Returns a page of uploaded verification files. Follow the page.next operation when page.has_more is true. Required Access Level: ViewVerifyEmails
+
+### Parameters
+
+
+Name | Type | Description  | Required | Notes
+------------- | ------------- | ------------- | ------------- | -------------
+**limit** | Option<**i32**> | Maximum number of files to return. |  |[default to 50]
+**offset** | Option<**i32**> | Number of files to skip. |  |[default to 0]
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
+
+### Return type
+
+[**models::VerificationFileListApi5Envelope**](VerificationFileListApi5Envelope.md)
+
+### Authorization
+
+[apikey](../README.md#apikey)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## verifications_files_post
 
-> models::VerificationFileResult verifications_files_post(file)
-Upload File with Emails
+> models::VerificationFileApi5Envelope verifications_files_post(body, content_disposition, x_elastic_email_impersonate_as)
+Upload Verification File
 
-Uploads a CSV file with list of emails that can then be triggered for verification. An 'email' column is required. Required Access Level: VerifyEmails
+Uploads a CSV file with an email or e-mail column. Send the file's raw bytes as the whole request body, then follow the start step. Send the file's raw bytes as the whole body, not JSON or multipart, with the file's own Content-Type (such as application/pdf, or application/octet-stream) and its name in a Content-Disposition header; give the operation's other values as query parameters. A file that is itself JSON goes as application/octet-stream, since a JSON body is taken for a mistake, such as base64 in JSON. Required Access Level: VerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**file** | Option<**std::path::PathBuf**> |  |  |
+**body** | **std::path::PathBuf** | Send the file's raw bytes as the whole body, not JSON or multipart, with the file's own Content-Type (such as application/pdf, or application/octet-stream) and its name in a Content-Disposition header; give the operation's other values as query parameters. A file that is itself JSON goes as application/octet-stream, since a JSON body is taken for a mistake, such as base64 in JSON. CSV file sent as the raw request body. | [required] |
+**content_disposition** | Option<**String**> | The file's name, as attachment; filename=\"name.ext\" (or filename*= for a non-ASCII name). |  |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::VerificationFileResult**](VerificationFileResult.md)
+[**models::VerificationFileApi5Envelope**](VerificationFileApi5Envelope.md)
 
 ### Authorization
 
@@ -253,57 +326,31 @@ Name | Type | Description  | Required | Notes
 
 ### HTTP request headers
 
-- **Content-Type**: multipart/form-data
-- **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
-
-
-## verifications_files_result_get
-
-> Vec<models::VerificationFileResult> verifications_files_result_get()
-Get Files Verification Results
-
-Returns a list of uploaded files, their statuses and results. Required Access Level: ViewVerifyEmails
-
-### Parameters
-
-This endpoint does not need any parameter.
-
-### Return type
-
-[**Vec<models::VerificationFileResult>**](VerificationFileResult.md)
-
-### Authorization
-
-[apikey](../README.md#apikey)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: application/json
+- **Content-Type**: application/octet-stream
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## verifications_get
 
-> Vec<models::EmailValidationResult> verifications_get(limit, offset)
-Get Emails Verification Results
+> models::EmailVerificationListApi5Envelope verifications_get(limit, offset, x_elastic_email_impersonate_as)
+List Email Verifications
 
-Returns a results of all verified single emails. Required Access Level: ViewVerifyEmails
+Returns a page of the account's recorded single-email verification results. Required Access Level: ViewVerifyEmails
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**limit** | Option<**i32**> | Maximum number of returned items. |  |
-**offset** | Option<**i32**> | How many items should be returned ahead. |  |
+**limit** | Option<**i32**> | Maximum number of results to return. |  |[default to 50]
+**offset** | Option<**i32**> | Number of results to skip. |  |[default to 0]
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**Vec<models::EmailValidationResult>**](EmailValidationResult.md)
+[**models::EmailVerificationListApi5Envelope**](EmailVerificationListApi5Envelope.md)
 
 ### Authorization
 
@@ -312,7 +359,7 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

@@ -33,10 +33,10 @@ Import the modules you need:
 ```rust
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{templates_api, Error};
-use ElasticEmail::models::{BodyContentType, BodyPart, TemplatePayload, TemplateScope};
+use ElasticEmail::models::{TemplateBodyPart, TemplateBodyType, TemplateScope, TemplateToSave};
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -49,29 +49,28 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
 Describe the template: name, default subject, body parts and scope. `TemplateScope::Personal` keeps it in this account; `TemplateScope::Global` shares it with your sub-accounts.
 
 ```rust
-let template = TemplatePayload {
+let template = TemplateToSave {
     subject: Some("Default subject".to_string()),
     body: Some(vec![
-        BodyPart {
+        TemplateBodyPart {
             content: Some("<p>My template</p>".to_string()),
             charset: Some("utf-8".to_string()),
-            ..BodyPart::new(BodyContentType::Html)
+            ..TemplateBodyPart::new(TemplateBodyType::Html)
         },
-        BodyPart {
+        TemplateBodyPart {
             content: Some("My template".to_string()),
             charset: Some("utf-8".to_string()),
-            ..BodyPart::new(BodyContentType::PlainText)
+            ..TemplateBodyPart::new(TemplateBodyType::PlainText)
         },
     ]),
-    template_scope: Some(TemplateScope::Personal),
-    ..TemplatePayload::new("My new template".to_string())
+    ..TemplateToSave::new("My new template".to_string(), TemplateScope::Personal)
 };
 ```
 
@@ -79,10 +78,13 @@ Call `templates_api::templates_post` to create it:
 
 ```rust
 match templates_api::templates_post(&config, template).await {
-    Ok(response) => println!("{response:#?}"),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Ok(response) => println!("{:#?}", response.data),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(templates_api::TemplatesPostError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -104,7 +106,7 @@ match templates_api::templates_post(&config, template).await {
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{templates_api, Error};
-use ElasticEmail::models::{BodyContentType, BodyPart, TemplatePayload, TemplateScope};
+use ElasticEmail::models::{TemplateBodyPart, TemplateBodyType, TemplateScope, TemplateToSave};
 
 #[tokio::main]
 async fn main() {
@@ -118,32 +120,34 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let template = TemplatePayload {
+    let template = TemplateToSave {
         subject: Some("Default subject".to_string()),
         body: Some(vec![
-            BodyPart {
+            TemplateBodyPart {
                 content: Some("<p>My template</p>".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::Html)
+                ..TemplateBodyPart::new(TemplateBodyType::Html)
             },
-            BodyPart {
+            TemplateBodyPart {
                 content: Some("My template".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::PlainText)
+                ..TemplateBodyPart::new(TemplateBodyType::PlainText)
             },
         ]),
-        template_scope: Some(TemplateScope::Personal),
-        ..TemplatePayload::new("My new template".to_string())
+        ..TemplateToSave::new("My new template".to_string(), TemplateScope::Personal)
     };
 
     match templates_api::templates_post(&config, template).await {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(templates_api::TemplatesPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

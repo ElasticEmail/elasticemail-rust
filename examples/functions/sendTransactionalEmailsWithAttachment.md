@@ -39,12 +39,11 @@ use std::path::Path;
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{emails_api, Error};
 use ElasticEmail::models::{
-    BodyContentType, BodyPart, EmailContent, EmailTransactionalMessageData, MessageAttachment,
-    TransactionalRecipient,
+    EmailBodyPart, EmailBodyType, EmailContent, TransactionalEmail, TransactionalEmailRecipients,
 };
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -57,50 +56,47 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
-Read the file to attach. This path points at `examples/functions/files/invoice.pdf` in this repository, which you add yourself; change it to your own file.
+Point at the file to attach. This path points at `examples/functions/files/invoice.pdf` in this repository, which you add yourself; change it to your own file.
 
 ```rust
 let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/functions/files/invoice.pdf");
-let invoice = match std::fs::read(&path) {
-    Ok(bytes) => bytes,
-    Err(e) => {
-        eprintln!("Can't read the attachment {}: {e}", path.display());
-        std::process::exit(1);
-    }
-};
+if !path.is_file() {
+    eprintln!(
+        "Can't read the attachment {}: file not found",
+        path.display()
+    );
+    std::process::exit(1);
+}
 ```
 
-Describe the email and add the file to `attachments`. Pass the raw bytes: the SDK base64-encodes `binary_content` for you.
+Describe the email. The file isn't part of the message: it goes as its own part of a multipart request, as raw bytes, so there is no base64 step.
 
 ```rust
 let content = EmailContent {
+    from: Some("myemail@domain.com".to_string()),
     subject: Some("Example transactional email with attachment".to_string()),
     reply_to: Some("myemail@domain.com".to_string()),
     body: Some(vec![
-        BodyPart {
+        EmailBodyPart {
             content: Some("<strong>Mail content.</strong>".to_string()),
             charset: Some("utf-8".to_string()),
-            ..BodyPart::new(BodyContentType::Html)
+            ..EmailBodyPart::new(EmailBodyType::Html)
         },
-        BodyPart {
+        EmailBodyPart {
             content: Some("Mail content.".to_string()),
             charset: Some("utf-8".to_string()),
-            ..BodyPart::new(BodyContentType::PlainText)
+            ..EmailBodyPart::new(EmailBodyType::PlainText)
         },
     ]),
-    attachments: Some(vec![MessageAttachment::new(
-        invoice,
-        "Invoice.pdf".to_string(),
-    )]),
-    ..EmailContent::new("myemail@domain.com".to_string())
+    ..EmailContent::new()
 };
 
-let message = EmailTransactionalMessageData::new(
-    TransactionalRecipient::new(vec!["johnsmith@domain.com".to_string()]),
+let message = TransactionalEmail::new(
+    TransactionalEmailRecipients::new(vec!["johnsmith@domain.com".to_string()]),
     content,
 );
 ```
@@ -111,25 +107,22 @@ Create an idempotency key for this send. It is sent as the `Idempotency-Key` hea
 let idempotency_key = uuid::Uuid::new_v4().to_string();
 ```
 
-Call `emails_api::emails_transactional_post_with_idempotency_key` to send it, and print the `TransactionID` together with the key:
+Call `emails_api::emails_transactional_with_attachments_post_with_idempotency_key_and_x_elastic_email_impersonate_as` with the message and the files to attach (the attachment is named after the file, `invoice.pdf`), and print the `TransactionID` together with the key:
 
 ```rust
-match emails_api::emails_transactional_post_with_idempotency_key(
-    &config,
-    message,
-    Some(&idempotency_key),
-)
-.await
-{
+match emails_api::emails_transactional_with_attachments_post_with_idempotency_key_and_x_elastic_email_impersonate_as(&config, message, vec![path], Some(&idempotency_key), None).await {
     Ok(result) => println!(
         "Sent. TransactionID: {}, MessageID: {}, Idempotency-Key: {}",
-        result.transaction_id.unwrap_or_default(),
-        result.message_id.unwrap_or_default(),
+        result.data.transaction_id,
+        result.data.message_id.unwrap_or_default(),
         idempotency_key
     ),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(emails_api::EmailsTransactionalWithAttachmentsPostError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -156,8 +149,7 @@ use std::path::Path;
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{emails_api, Error};
 use ElasticEmail::models::{
-    BodyContentType, BodyPart, EmailContent, EmailTransactionalMessageData, MessageAttachment,
-    TransactionalRecipient,
+    EmailBodyPart, EmailBodyType, EmailContent, TransactionalEmail, TransactionalEmailRecipients,
 };
 
 #[tokio::main]
@@ -172,63 +164,57 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/functions/files/invoice.pdf");
-    let invoice = match std::fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(e) => {
-            eprintln!("Can't read the attachment {}: {e}", path.display());
-            std::process::exit(1);
-        }
-    };
+    if !path.is_file() {
+        eprintln!(
+            "Can't read the attachment {}: file not found",
+            path.display()
+        );
+        std::process::exit(1);
+    }
 
     let content = EmailContent {
+        from: Some("myemail@domain.com".to_string()),
         subject: Some("Example transactional email with attachment".to_string()),
         reply_to: Some("myemail@domain.com".to_string()),
         body: Some(vec![
-            BodyPart {
+            EmailBodyPart {
                 content: Some("<strong>Mail content.</strong>".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::Html)
+                ..EmailBodyPart::new(EmailBodyType::Html)
             },
-            BodyPart {
+            EmailBodyPart {
                 content: Some("Mail content.".to_string()),
                 charset: Some("utf-8".to_string()),
-                ..BodyPart::new(BodyContentType::PlainText)
+                ..EmailBodyPart::new(EmailBodyType::PlainText)
             },
         ]),
-        attachments: Some(vec![MessageAttachment::new(
-            invoice,
-            "Invoice.pdf".to_string(),
-        )]),
-        ..EmailContent::new("myemail@domain.com".to_string())
+        ..EmailContent::new()
     };
 
-    let message = EmailTransactionalMessageData::new(
-        TransactionalRecipient::new(vec!["johnsmith@domain.com".to_string()]),
+    let message = TransactionalEmail::new(
+        TransactionalEmailRecipients::new(vec!["johnsmith@domain.com".to_string()]),
         content,
     );
 
     let idempotency_key = uuid::Uuid::new_v4().to_string();
 
-    match emails_api::emails_transactional_post_with_idempotency_key(
-        &config,
-        message,
-        Some(&idempotency_key),
-    )
-    .await
-    {
+    match emails_api::emails_transactional_with_attachments_post_with_idempotency_key_and_x_elastic_email_impersonate_as(&config, message, vec![path], Some(&idempotency_key), None).await {
         Ok(result) => println!(
             "Sent. TransactionID: {}, MessageID: {}, Idempotency-Key: {}",
-            result.transaction_id.unwrap_or_default(),
-            result.message_id.unwrap_or_default(),
+            result.data.transaction_id,
+            result.data.message_id.unwrap_or_default(),
             idempotency_key
         ),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(emails_api::EmailsTransactionalWithAttachmentsPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

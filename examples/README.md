@@ -30,7 +30,7 @@ cargo add ElasticEmail
 cargo add tokio --features macros,rt-multi-thread
 ```
 
-Then copy the example into `src/main.rs` and run `cargo run`. The send examples also need `cargo add uuid --features v4` for the idempotency key, and `uploadContacts` needs `cargo add reqwest@0.12 --features multipart`. Each `.md` file lists exactly what to add.
+Then copy the example into `src/main.rs` and run `cargo run`. The send examples also need `cargo add uuid --features v4` for the idempotency key. Each `.md` file lists exactly what to add.
 
 ## Examples
 
@@ -60,4 +60,4 @@ Then copy the example into `src/main.rs` and run `cargo run`. The send examples 
 
 The send examples pass an `Idempotency-Key` and print it next to the `TransactionID`, so a retried send is never delivered twice.
 
-`sendTransactionalEmailsWithAttachment` attaches `functions/files/invoice.pdf`, which isn't in the repository: put any file there (or change the path) before you run it. `uploadContacts` uploads [`functions/files/contacts.csv`](functions/files/contacts.csv). It sends the multipart request with `reqwest` because the generated `contacts_import_post` doesn't upload files yet; its walkthrough explains why.
+`sendTransactionalEmailsWithAttachment` attaches `functions/files/invoice.pdf`, which isn't in the repository: put any file there (or change the path) before you run it. `uploadContacts` uploads [`functions/files/contacts.csv`](functions/files/contacts.csv) with `contacts_import_post`.

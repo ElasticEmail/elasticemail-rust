@@ -35,7 +35,7 @@ use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{templates_api, Error};
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -48,7 +48,7 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
@@ -58,14 +58,17 @@ The only thing you need is the template name:
 let name = "hello_template";
 ```
 
-Call `templates_api::templates_by_name_get` to load it:
+Call `templates_api::templates_by_templatename_get` to load it. The template is in the response's `data`:
 
 ```rust
-match templates_api::templates_by_name_get(&config, name).await {
-    Ok(response) => println!("{response:#?}"),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+match templates_api::templates_by_templatename_get(&config, name).await {
+    Ok(response) => println!("{:#?}", response.data),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(templates_api::TemplatesByTemplatenameGetError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -100,16 +103,19 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let name = "hello_template";
 
-    match templates_api::templates_by_name_get(&config, name).await {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+    match templates_api::templates_by_templatename_get(&config, name).await {
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(templates_api::TemplatesByTemplatenameGetError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

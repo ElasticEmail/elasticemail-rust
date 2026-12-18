@@ -33,10 +33,10 @@ Import the modules you need:
 ```rust
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{campaigns_api, Error};
-use ElasticEmail::models::{Campaign, CampaignRecipient, CampaignStatus, CampaignTemplate};
+use ElasticEmail::models::{CampaignContent, CampaignRecipients, CampaignStatus, CampaignToSave};
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -49,7 +49,7 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
@@ -62,32 +62,35 @@ let name = "hello campaign";
 Describe the campaign as it should look after the update. Setting a different `name` renames it.
 
 ```rust
-let campaign = Campaign {
-    content: Some(vec![CampaignTemplate {
-        reply_to: Some("myemail@domain.com".to_string()),
-        subject: Some("Hello".to_string()),
-        template_name: Some("hello_template".to_string()),
-        ..CampaignTemplate::new("myemail@domain.com".to_string())
-    }]),
-    status: Some(CampaignStatus::Draft),
-    ..Campaign::new(
-        "hello campaign update".to_string(),
-        CampaignRecipient {
+let campaign = CampaignToSave {
+    name: Some("hello campaign update".to_string()),
+    ..CampaignToSave::new(
+        CampaignStatus::Draft,
+        CampaignRecipients {
             list_names: Some(vec!["my list name".to_string()]),
-            ..CampaignRecipient::new()
+            ..CampaignRecipients::new()
         },
+        vec![CampaignContent {
+            reply_to: Some("myemail@domain.com".to_string()),
+            subject: Some("Hello".to_string()),
+            template_name: Some("hello_template".to_string()),
+            ..CampaignContent::new("myemail@domain.com".to_string())
+        }],
     )
 };
 ```
 
-Call `campaigns_api::campaigns_by_name_put` to save the changes:
+Call `campaigns_api::campaigns_by_campaignname_put` to save the changes:
 
 ```rust
-match campaigns_api::campaigns_by_name_put(&config, name, campaign).await {
-    Ok(response) => println!("{response:#?}"),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+match campaigns_api::campaigns_by_campaignname_put(&config, name, campaign).await {
+    Ok(response) => println!("{:#?}", response.data),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(campaigns_api::CampaignsByCampaignnamePutError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -110,7 +113,7 @@ match campaigns_api::campaigns_by_name_put(&config, name, campaign).await {
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{campaigns_api, Error};
-use ElasticEmail::models::{Campaign, CampaignRecipient, CampaignStatus, CampaignTemplate};
+use ElasticEmail::models::{CampaignContent, CampaignRecipients, CampaignStatus, CampaignToSave};
 
 #[tokio::main]
 async fn main() {
@@ -124,33 +127,36 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
     let name = "hello campaign";
 
-    let campaign = Campaign {
-        content: Some(vec![CampaignTemplate {
-            reply_to: Some("myemail@domain.com".to_string()),
-            subject: Some("Hello".to_string()),
-            template_name: Some("hello_template".to_string()),
-            ..CampaignTemplate::new("myemail@domain.com".to_string())
-        }]),
-        status: Some(CampaignStatus::Draft),
-        ..Campaign::new(
-            "hello campaign update".to_string(),
-            CampaignRecipient {
+    let campaign = CampaignToSave {
+        name: Some("hello campaign update".to_string()),
+        ..CampaignToSave::new(
+            CampaignStatus::Draft,
+            CampaignRecipients {
                 list_names: Some(vec!["my list name".to_string()]),
-                ..CampaignRecipient::new()
+                ..CampaignRecipients::new()
             },
+            vec![CampaignContent {
+                reply_to: Some("myemail@domain.com".to_string()),
+                subject: Some("Hello".to_string()),
+                template_name: Some("hello_template".to_string()),
+                ..CampaignContent::new("myemail@domain.com".to_string())
+            }],
         )
     };
 
-    match campaigns_api::campaigns_by_name_put(&config, name, campaign).await {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+    match campaigns_api::campaigns_by_campaignname_put(&config, name, campaign).await {
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(campaigns_api::CampaignsByCampaignnamePutError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

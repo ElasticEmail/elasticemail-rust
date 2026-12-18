@@ -33,10 +33,10 @@ Import the modules you need:
 ```rust
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{lists_api, Error};
-use ElasticEmail::models::ListPayload;
+use ElasticEmail::models::ListToAdd;
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -49,17 +49,17 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
 Describe the list. `emails` takes contacts that already exist in your account; leave it out to create an empty list.
 
 ```rust
-let list = ListPayload {
-    allow_unsubscribe: Some(true),
+let list = ListToAdd {
+    allow_unsubscribe: Some(Some(true)),
     emails: Some(vec!["johnsmith@domain.com".to_string()]),
-    ..ListPayload::new("Best contacts".to_string())
+    ..ListToAdd::new("Best contacts".to_string())
 };
 ```
 
@@ -67,10 +67,13 @@ Call `lists_api::lists_post` to create it:
 
 ```rust
 match lists_api::lists_post(&config, list).await {
-    Ok(response) => println!("{response:#?}"),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Ok(response) => println!("{:#?}", response.data),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(lists_api::ListsPostError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -92,7 +95,7 @@ match lists_api::lists_post(&config, list).await {
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{lists_api, Error};
-use ElasticEmail::models::ListPayload;
+use ElasticEmail::models::ListToAdd;
 
 #[tokio::main]
 async fn main() {
@@ -106,20 +109,23 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let list = ListPayload {
-        allow_unsubscribe: Some(true),
+    let list = ListToAdd {
+        allow_unsubscribe: Some(Some(true)),
         emails: Some(vec!["johnsmith@domain.com".to_string()]),
-        ..ListPayload::new("Best contacts".to_string())
+        ..ListToAdd::new("Best contacts".to_string())
     };
 
     match lists_api::lists_post(&config, list).await {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(lists_api::ListsPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

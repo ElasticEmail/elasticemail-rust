@@ -1,67 +1,38 @@
 # \SubAccountsApi
 
-All URIs are relative to *https://api.elasticemail.com/v4*
+All URIs are relative to *https://api.elasticemail.com/v5*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**subaccounts_by_email_apikey_get**](SubAccountsApi.md#subaccounts_by_email_apikey_get) | **GET** /subaccounts/{email}/apikey | Get SubAccount ApiKey
-[**subaccounts_by_email_credits_patch**](SubAccountsApi.md#subaccounts_by_email_credits_patch) | **PATCH** /subaccounts/{email}/credits | Add, Subtract Email Credits
-[**subaccounts_by_email_delete**](SubAccountsApi.md#subaccounts_by_email_delete) | **DELETE** /subaccounts/{email} | Delete SubAccount
-[**subaccounts_by_email_get**](SubAccountsApi.md#subaccounts_by_email_get) | **GET** /subaccounts/{email} | Load SubAccount
-[**subaccounts_by_email_settings_email_put**](SubAccountsApi.md#subaccounts_by_email_settings_email_put) | **PUT** /subaccounts/{email}/settings/email | Update SubAccount Email Settings
-[**subaccounts_get**](SubAccountsApi.md#subaccounts_get) | **GET** /subaccounts | Load SubAccounts
-[**subaccounts_post**](SubAccountsApi.md#subaccounts_post) | **POST** /subaccounts | Add SubAccount
+[**subaccounts_by_email_credits_patch**](SubAccountsApi.md#subaccounts_by_email_credits_patch) | **PATCH** /subaccounts/{email}/credits | Change Subaccount Credits
+[**subaccounts_by_email_delete**](SubAccountsApi.md#subaccounts_by_email_delete) | **DELETE** /subaccounts/{email} | Request Subaccount Deletion
+[**subaccounts_by_email_get**](SubAccountsApi.md#subaccounts_by_email_get) | **GET** /subaccounts/{email} | Load Subaccount
+[**subaccounts_by_email_settings_email_patch**](SubAccountsApi.md#subaccounts_by_email_settings_email_patch) | **PATCH** /subaccounts/{email}/settings/email | Update Subaccount Email Settings
+[**subaccounts_get**](SubAccountsApi.md#subaccounts_get) | **GET** /subaccounts | List Subaccounts
+[**subaccounts_post**](SubAccountsApi.md#subaccounts_post) | **POST** /subaccounts | Add Subaccount
 
-
-
-## subaccounts_by_email_apikey_get
-
-> String subaccounts_by_email_apikey_get(email)
-Get SubAccount ApiKey
-
-Returns API key token for the specified SubAccount.             The default API key created for the subaccount has a 48-hour expiration period. Required Access Level: ModifySubAccounts
-
-### Parameters
-
-
-Name | Type | Description  | Required | Notes
-------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address of Sub-Account | [required] |
-
-### Return type
-
-**String**
-
-### Authorization
-
-[apikey](../README.md#apikey)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: application/json
-
-[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## subaccounts_by_email_credits_patch
 
-> subaccounts_by_email_credits_patch(email, subaccount_email_credits_payload)
-Add, Subtract Email Credits
+> models::Api5Envelope subaccounts_by_email_credits_patch(email, credit_change, idempotency_key, x_elastic_email_impersonate_as)
+Change Subaccount Credits
 
-Update email credits of a subaccount by the given amount. Required Access Level: ModifySubAccounts
+Adds or subtracts email credits. When idempotency is enabled, an Idempotency-Key replays the response to a completed matching request. If the result is not confirmed, check the balance before attempting the change again. Required Access Level: ModifySubAccounts
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address of Sub-Account | [required] |
-**subaccount_email_credits_payload** | [**SubaccountEmailCreditsPayload**](SubaccountEmailCreditsPayload.md) | Amount of email credits to add or subtract from the current SubAccount email credits pool (positive or negative value) | [required] |
+**email** | **String** | The subaccount's email address. | [required] |
+**credit_change** | [**CreditChange**](CreditChange.md) | The credit adjustment and optional note. | [required] |
+**idempotency_key** | Option<**String**> | Makes a retry of this request safe. A repeated request with the same key and the same body gets the stored response of the first one and is not executed again. Generate a new key, e.g. a UUID v4, for each request and reuse it only to retry that request. Keys are scoped to the account and kept for 24 hours after the first request. |  |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::Api5Envelope**](Api5Envelope.md)
 
 ### Authorization
 
@@ -70,28 +41,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: application/json
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## subaccounts_by_email_delete
 
-> subaccounts_by_email_delete(email)
-Delete SubAccount
+> models::Api5Envelope subaccounts_by_email_delete(email, x_elastic_email_impersonate_as)
+Request Subaccount Deletion
 
-Deletes specified SubAccount. An email will be sent to confirm this change. Required Access Level: ModifySubAccounts
+Sends a deletion confirmation email for a subaccount belonging to the caller. The subaccount is not deleted by this request; deletion requires confirmation through the email. Required Access Level: ModifySubAccounts
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address of Sub-Account | [required] |
+**email** | **String** | The subaccount's email address. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::Api5Envelope**](Api5Envelope.md)
 
 ### Authorization
 
@@ -100,28 +72,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## subaccounts_by_email_get
 
-> models::SubAccountInfo subaccounts_by_email_get(email)
-Load SubAccount
+> models::SubaccountDetailsApi5Envelope subaccounts_by_email_get(email, x_elastic_email_impersonate_as)
+Load Subaccount
 
-Returns details for the specified SubAccount. Required Access Level: ViewSubAccounts
+Returns a subaccount belonging to the caller. API keys are not included. Required Access Level: ViewSubAccounts
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** | Email address of Sub-Account | [required] |
+**email** | **String** | The subaccount's email address. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::SubAccountInfo**](SubAccountInfo.md)
+[**models::SubaccountDetailsApi5Envelope**](SubaccountDetailsApi5Envelope.md)
 
 ### Authorization
 
@@ -130,29 +103,30 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## subaccounts_by_email_settings_email_put
+## subaccounts_by_email_settings_email_patch
 
-> models::SubaccountEmailSettings subaccounts_by_email_settings_email_put(email, subaccount_email_settings)
-Update SubAccount Email Settings
+> models::SubaccountDetailsApi5Envelope subaccounts_by_email_settings_email_patch(email, email_settings_changes, x_elastic_email_impersonate_as)
+Update Subaccount Email Settings
 
-Update SubAccount email settings. Required Access Level: ModifySubAccounts
+Changes selected email settings. Omitted or null fields keep their current values. Required Access Level: ModifySubAccounts
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**email** | **String** |  | [required] |
-**subaccount_email_settings** | [**SubaccountEmailSettings**](SubaccountEmailSettings.md) | Updated Email Settings | [required] |
+**email** | **String** | The subaccount's email address. | [required] |
+**email_settings_changes** | [**EmailSettingsChanges**](EmailSettingsChanges.md) | The settings to change. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::SubaccountEmailSettings**](SubaccountEmailSettings.md)
+[**models::SubaccountDetailsApi5Envelope**](SubaccountDetailsApi5Envelope.md)
 
 ### Authorization
 
@@ -161,29 +135,30 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: application/json
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## subaccounts_get
 
-> Vec<models::SubAccountInfo> subaccounts_get(limit, offset)
-Load SubAccounts
+> models::SubaccountDetailsListApi5Envelope subaccounts_get(limit, offset, x_elastic_email_impersonate_as)
+List Subaccounts
 
-Returns a list of all your SubAccounts. Required Access Level: ViewSubAccounts
+Returns a page of the caller's subaccounts without API keys. Required Access Level: ViewSubAccounts
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**limit** | Option<**i32**> | Maximum number of returned items. |  |
-**offset** | Option<**i32**> | How many items should be returned ahead. |  |
+**limit** | Option<**i32**> | The maximum number of subaccounts to return. |  |[default to 50]
+**offset** | Option<**i32**> | The number of subaccounts to skip. |  |[default to 0]
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**Vec<models::SubAccountInfo>**](SubAccountInfo.md)
+[**models::SubaccountDetailsListApi5Envelope**](SubaccountDetailsListApi5Envelope.md)
 
 ### Authorization
 
@@ -192,28 +167,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## subaccounts_post
 
-> models::SubAccountInfo subaccounts_post(subaccount_payload)
-Add SubAccount
+> models::SubaccountCreatedApi5Envelope subaccounts_post(subaccount_to_add, x_elastic_email_impersonate_as)
+Add Subaccount
 
-Add a new SubAccount to your Account. To receive an access token for this SubAccount, make a POST security/apikeys request using the 'subaccount' parameter.             The default API key created for the subaccount has a 48-hour expiration period. Required Access Level: ModifySubAccounts
+Creates a subaccount and returns its newly created default API key. The key normally expires after 48 hours; the parent account's settings can change that expiry. API v5 does not provide a later key retrieval operation, but legacy API operations may still return the same key. The new API key is limited to access levels held by the calling key. Creation also creates SMTP credentials and requires the caller to hold SendHttp. Required Access Level: ModifySubAccounts
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**subaccount_payload** | [**SubaccountPayload**](SubaccountPayload.md) |  | [required] |
+**subaccount_to_add** | [**SubaccountToAdd**](SubaccountToAdd.md) | The subaccount to create. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::SubAccountInfo**](SubAccountInfo.md)
+[**models::SubaccountCreatedApi5Envelope**](SubaccountCreatedApi5Envelope.md)
 
 ### Authorization
 
@@ -222,7 +198,7 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: application/json
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

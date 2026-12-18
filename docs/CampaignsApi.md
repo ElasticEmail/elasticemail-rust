@@ -1,37 +1,38 @@
 # \CampaignsApi
 
-All URIs are relative to *https://api.elasticemail.com/v4*
+All URIs are relative to *https://api.elasticemail.com/v5*
 
 Method | HTTP request | Description
 ------------- | ------------- | -------------
-[**campaigns_automation_by_name_trigger_post**](CampaignsApi.md#campaigns_automation_by_name_trigger_post) | **POST** /campaigns/automation/{name}/trigger | Trigger Automation for Contact
-[**campaigns_by_name_delete**](CampaignsApi.md#campaigns_by_name_delete) | **DELETE** /campaigns/{name} | Delete Campaign
-[**campaigns_by_name_get**](CampaignsApi.md#campaigns_by_name_get) | **GET** /campaigns/{name} | Load Campaign
-[**campaigns_by_name_pause_put**](CampaignsApi.md#campaigns_by_name_pause_put) | **PUT** /campaigns/{name}/pause | Pause Campaign
-[**campaigns_by_name_put**](CampaignsApi.md#campaigns_by_name_put) | **PUT** /campaigns/{name} | Update Campaign
-[**campaigns_get**](CampaignsApi.md#campaigns_get) | **GET** /campaigns | Load Campaigns
+[**campaigns_automation_by_automationname_trigger_post**](CampaignsApi.md#campaigns_automation_by_automationname_trigger_post) | **POST** /campaigns/automation/{automationName}/trigger | Trigger Automation for Contact
+[**campaigns_by_campaignname_delete**](CampaignsApi.md#campaigns_by_campaignname_delete) | **DELETE** /campaigns/{campaignName} | Delete Campaign
+[**campaigns_by_campaignname_get**](CampaignsApi.md#campaigns_by_campaignname_get) | **GET** /campaigns/{campaignName} | Load Campaign
+[**campaigns_by_campaignname_pause_put**](CampaignsApi.md#campaigns_by_campaignname_pause_put) | **PUT** /campaigns/{campaignName}/pause | Pause Campaign
+[**campaigns_by_campaignname_put**](CampaignsApi.md#campaigns_by_campaignname_put) | **PUT** /campaigns/{campaignName} | Update Campaign
+[**campaigns_get**](CampaignsApi.md#campaigns_get) | **GET** /campaigns | List Campaigns
 [**campaigns_post**](CampaignsApi.md#campaigns_post) | **POST** /campaigns | Add Campaign
 
 
 
-## campaigns_automation_by_name_trigger_post
+## campaigns_automation_by_automationname_trigger_post
 
-> campaigns_automation_by_name_trigger_post(name, contact_email)
+> models::Api5Envelope campaigns_automation_by_automationname_trigger_post(automation_name, contact_email, x_elastic_email_impersonate_as)
 Trigger Automation for Contact
 
-Manually trigger an Automation for a contact. Required Access Level: ModifyAutomations
+Manually starts an automation for one contact. Required Access Level: ModifyAutomations
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**name** | **String** |  | [required] |
-**contact_email** | **String** |  | [required] |
+**automation_name** | **String** | Name of the automation to start. | [required] |
+**contact_email** | **String** | Email address of the contact to enter into the automation. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::Api5Envelope**](Api5Envelope.md)
 
 ### Authorization
 
@@ -40,28 +41,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## campaigns_by_name_delete
+## campaigns_by_campaignname_delete
 
-> campaigns_by_name_delete(name)
+> models::Api5Envelope campaigns_by_campaignname_delete(campaign_name, x_elastic_email_impersonate_as)
 Delete Campaign
 
-Delete the specific campaign.  This does not cancel in progress email, see Cancel In Progress. Required Access Level: ModifyCampaigns
+Deletes a campaign. It does not cancel email already in progress. Required Access Level: ModifyCampaigns
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**name** | **String** | Name of Campaign to delete | [required] |
+**campaign_name** | **String** | Name of the campaign to delete. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::Api5Envelope**](Api5Envelope.md)
 
 ### Authorization
 
@@ -70,28 +72,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## campaigns_by_name_get
+## campaigns_by_campaignname_get
 
-> models::Campaign campaigns_by_name_get(name)
+> models::CampaignDetailsApi5Envelope campaigns_by_campaignname_get(campaign_name, x_elastic_email_impersonate_as)
 Load Campaign
 
-Returns the specified campaign details. Required Access Level: ViewCampaigns
+Returns a campaign definition by name. Required Access Level: ViewCampaigns
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**name** | **String** | Name of Campaign to get | [required] |
+**campaign_name** | **String** | Name of the campaign to return. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::Campaign**](Campaign.md)
+[**models::CampaignDetailsApi5Envelope**](CampaignDetailsApi5Envelope.md)
 
 ### Authorization
 
@@ -100,28 +103,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## campaigns_by_name_pause_put
+## campaigns_by_campaignname_pause_put
 
-> campaigns_by_name_pause_put(name)
+> models::CampaignDetailsApi5Envelope campaigns_by_campaignname_pause_put(campaign_name, x_elastic_email_impersonate_as)
 Pause Campaign
 
-Pauses the specific campaign, cancelling emails that are waiting to be sent. Required Access Level: ModifyCampaigns
+Stops an Active, Processing or Sending campaign. When cancellation changes the campaign, it and its pending content become Cancelled. A future scheduled or recurring campaign remains Active and the response instructs the caller to update it to Paused instead. Required Access Level: ModifyCampaigns
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**name** | **String** | Name of Campaign to pause | [required] |
+**campaign_name** | **String** | Name of the campaign to pause. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
- (empty response body)
+[**models::CampaignDetailsApi5Envelope**](CampaignDetailsApi5Envelope.md)
 
 ### Authorization
 
@@ -130,29 +134,30 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: Not defined
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
-## campaigns_by_name_put
+## campaigns_by_campaignname_put
 
-> models::Campaign campaigns_by_name_put(name, campaign)
+> models::CampaignDetailsApi5Envelope campaigns_by_campaignname_put(campaign_name, campaign_to_save, x_elastic_email_impersonate_as)
 Update Campaign
 
-Updates a previously added campaign.  Only Active and Paused campaigns can be updated. Required Access Level: ModifyCampaigns
+Replaces a Draft, Active or Paused campaign's definition. The name in the path identifies it and cannot be changed. Required Access Level: ModifyCampaigns
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**name** | **String** | Name of Campaign to update | [required] |
-**campaign** | [**Campaign**](Campaign.md) | JSON representation of a campaign | [required] |
+**campaign_name** | **String** | Name of the campaign to replace. | [required] |
+**campaign_to_save** | [**CampaignToSave**](CampaignToSave.md) | Complete replacement definition. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::Campaign**](Campaign.md)
+[**models::CampaignDetailsApi5Envelope**](CampaignDetailsApi5Envelope.md)
 
 ### Authorization
 
@@ -161,30 +166,31 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: application/json
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## campaigns_get
 
-> Vec<models::Campaign> campaigns_get(search, offset, limit)
-Load Campaigns
+> models::CampaignDetailsListApi5Envelope campaigns_get(search, limit, offset, x_elastic_email_impersonate_as)
+List Campaigns
 
-Returns a list all of your campaigns. Limited to 1000 results. Required Access Level: ViewCampaigns
+Returns campaigns matching an optional name fragment. Follow page.next until has_more is false; unlike v4, this endpoint never silently cuts a list at one thousand records. Required Access Level: ViewCampaigns
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**search** | Option<**String**> | Text fragment used for searching in Campaign name (using the 'contains' rule) |  |
-**offset** | Option<**i32**> | How many items should be returned ahead. |  |
-**limit** | Option<**i32**> | Maximum number of returned items. |  |
+**search** | Option<**String**> | Optional text fragment matched against campaign names. |  |
+**limit** | Option<**i32**> | How many campaigns to return. |  |[default to 50]
+**offset** | Option<**i32**> | How many campaigns to skip. |  |[default to 0]
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**Vec<models::Campaign>**](Campaign.md)
+[**models::CampaignDetailsListApi5Envelope**](CampaignDetailsListApi5Envelope.md)
 
 ### Authorization
 
@@ -193,28 +199,29 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: Not defined
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 
 ## campaigns_post
 
-> models::Campaign campaigns_post(campaign)
+> models::CampaignDetailsApi5Envelope campaigns_post(campaign_to_save, x_elastic_email_impersonate_as)
 Add Campaign
 
-Add a campaign for processing. Required Access Level: ModifyCampaigns
+Creates a campaign. An Active campaign can begin delivery immediately; create it as Draft or Paused when it needs review first. Required Access Level: ModifyCampaigns
 
 ### Parameters
 
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**campaign** | [**Campaign**](Campaign.md) | JSON representation of a campaign | [required] |
+**campaign_to_save** | [**CampaignToSave**](CampaignToSave.md) | Complete campaign definition. | [required] |
+**x_elastic_email_impersonate_as** | Option<**String**> | Email of a sub-account of the API key's account. The call then acts on that sub-account, as if made with its own key: for example, an email is sent from the sub-account. Leave it out to act on the key's own account. |  |
 
 ### Return type
 
-[**models::Campaign**](Campaign.md)
+[**models::CampaignDetailsApi5Envelope**](CampaignDetailsApi5Envelope.md)
 
 ### Authorization
 
@@ -223,7 +230,7 @@ Name | Type | Description  | Required | Notes
 ### HTTP request headers
 
 - **Content-Type**: application/json
-- **Accept**: application/json
+- **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 

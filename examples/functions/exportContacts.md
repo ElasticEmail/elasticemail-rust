@@ -33,10 +33,9 @@ Import the modules you need:
 ```rust
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::{CompressionFormat, ExportFileFormats};
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -49,35 +48,34 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
-Call `contacts_api::contacts_export_post` with the export options:
+Call `contacts_api::contacts_export_all_post` with the export options:
 
 - `file_format`: `Csv`, `Xml` or `Json`
-- `rule`: a query that selects contacts, e.g. `Status = Engaged` (`None` exports all)
-- `emails`: a list of contact emails to export instead of a rule
 - `compression_format`: `None` or `Zip`
 - `file_name`: the name of the file, with extension
 
-The response holds a link to download the file once the export is ready.
+To export only some contacts, call `contacts_export_post` with a `ContactSelectionByEmails`, or `contacts_export_by_rule_post` with a query such as `Status = Engaged`. The response's `data` holds a link to download the file once the export is ready.
 
 ```rust
-match contacts_api::contacts_export_post(
+match contacts_api::contacts_export_all_post(
     &config,
-    Some(ExportFileFormats::Csv),
-    None,
-    None,
-    Some(CompressionFormat::None),
+    Some("Csv"),
+    Some("None"),
     Some("exported.csv"),
 )
 .await
 {
-    Ok(response) => println!("{response:#?}"),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Ok(response) => println!("{:#?}", response.data),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(contacts_api::ContactsExportAllPostError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -99,7 +97,6 @@ match contacts_api::contacts_export_post(
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::{CompressionFormat, ExportFileFormats};
 
 #[tokio::main]
 async fn main() {
@@ -113,23 +110,24 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    match contacts_api::contacts_export_post(
+    match contacts_api::contacts_export_all_post(
         &config,
-        Some(ExportFileFormats::Csv),
-        None,
-        None,
-        Some(CompressionFormat::None),
+        Some("Csv"),
+        Some("None"),
         Some("exported.csv"),
     )
     .await
     {
-        Ok(response) => println!("{response:#?}"),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(response) => println!("{:#?}", response.data),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsExportAllPostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }

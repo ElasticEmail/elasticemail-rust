@@ -33,10 +33,10 @@ Import the modules you need:
 ```rust
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::EmailsPayload;
+use ElasticEmail::models::ContactSelectionByEmails;
 ```
 
-Load the API key from the environment and configure the client. The API base URL defaults to `https://api.elasticemail.com/v4`.
+Load the API key from the environment and configure the client. It is sent as the `X-Auth-Token` header, and the API base URL defaults to `https://api.elasticemail.com/v5`. Every response is an envelope with the result in `data`.
 
 ```rust
 let Ok(api_key) = std::env::var("ELASTICEMAIL_API_KEY") else {
@@ -49,27 +49,27 @@ let config = Configuration {
         prefix: None,
         key: api_key,
     }),
-    ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+    ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
 };
 ```
 
-List the email addresses to delete. You can pass a `rule` instead of `emails` to select contacts by a query, but not both.
+List the email addresses to delete. To select contacts by a query instead, call `contacts_api::contacts_delete_by_rule_post` with a `ContactSelectionByRule`.
 
 ```rust
-let payload = EmailsPayload {
-    emails: Some(vec!["johnsmith@domain.com".to_string()]),
-    ..EmailsPayload::new()
-};
+let payload = ContactSelectionByEmails::new(vec!["johnsmith@domain.com".to_string()]);
 ```
 
 Call `contacts_api::contacts_delete_post` to delete them:
 
 ```rust
 match contacts_api::contacts_delete_post(&config, payload).await {
-    Ok(()) => println!("Contacts deleted."),
-    Err(Error::ResponseError(e)) => {
-        eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-    }
+    Ok(_) => println!("Contacts deleted."),
+    Err(Error::ResponseError(e)) => match e.entity {
+        Some(contacts_api::ContactsDeletePostError::DefaultResponse(problem)) => {
+            eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+        }
+        _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+    },
     Err(e) => eprintln!("Request failed: {e}"),
 }
 ```
@@ -91,7 +91,7 @@ match contacts_api::contacts_delete_post(&config, payload).await {
 
 use ElasticEmail::apis::configuration::{ApiKey, Configuration};
 use ElasticEmail::apis::{contacts_api, Error};
-use ElasticEmail::models::EmailsPayload;
+use ElasticEmail::models::ContactSelectionByEmails;
 
 #[tokio::main]
 async fn main() {
@@ -105,19 +105,19 @@ async fn main() {
             prefix: None,
             key: api_key,
         }),
-        ..Default::default() // base_path defaults to https://api.elasticemail.com/v4
+        ..Default::default() // base_path defaults to https://api.elasticemail.com/v5
     };
 
-    let payload = EmailsPayload {
-        emails: Some(vec!["johnsmith@domain.com".to_string()]),
-        ..EmailsPayload::new()
-    };
+    let payload = ContactSelectionByEmails::new(vec!["johnsmith@domain.com".to_string()]);
 
     match contacts_api::contacts_delete_post(&config, payload).await {
-        Ok(()) => println!("Contacts deleted."),
-        Err(Error::ResponseError(e)) => {
-            eprintln!("Elastic Email API error {}: {}", e.status, e.content)
-        }
+        Ok(_) => println!("Contacts deleted."),
+        Err(Error::ResponseError(e)) => match e.entity {
+            Some(contacts_api::ContactsDeletePostError::DefaultResponse(problem)) => {
+                eprintln!("Elastic Email API error {}: {}", e.status, problem.code)
+            }
+            _ => eprintln!("Elastic Email API error {}: {}", e.status, e.content),
+        },
         Err(e) => eprintln!("Request failed: {e}"),
     }
 }
